@@ -345,7 +345,7 @@
             const monthSelect = document.getElementById('qlvp-month-filter');
 
             monthSelect.style.display = 'none';
-            body.innerHTML = `<div class="qlvp-state-box">⏳ Đang tải dữ liệu vi phạm từ sheet...</div>`;
+            body.innerHTML = `<div class="qlvp-state-box">⏳ Đang tải dữ liệu ...</div>`;
             overlay.classList.add('open');
 
             try {
