@@ -2,20 +2,47 @@
     // ⚠️ DÁN LINK WEB APP GAS QUỸ SIÊU THỊ VÀO ĐÂY:
     const QST_API_URL = 'https://script.google.com/macros/s/AKfycbwzu0ZET3TvxlRX-odBLuad39hNr9tNHqD_FbMvcDXvk8vxpYjPsr_u6_XOv46Lk_0b/exec';
 
-    const userData = context && context.AUTH_STATE ? context.AUTH_STATE.userData : null;
-    if (!userData || !userData.boss || String(userData.boss).trim() === '') {
-        return null;
-    }
+    const getAuthContext = () => {
+        const userData = context && context.AUTH_STATE ? context.AUTH_STATE.userData : null;
+        if (userData) {
+            if (!userData.boss || String(userData.boss).trim() === '') return null;
+            const uLower = String(userData.user || '').trim().toLowerCase();
+            const bossStr = String(userData.boss || '').trim().toLowerCase();
+            const bossCode = bossStr.split('-')[0].trim();
+            const roleLower = String(userData.role || '').trim().toLowerCase();
+            const isBoss = ['boss', 'ql', 'admin', 'manager', 'ch'].includes(roleLower) ||
+                           (uLower !== '' && (uLower === bossCode || uLower === bossStr));
+            if (!isBoss) return null;
+            return {
+                actorUser: userData.user,
+                displayName: userData.name || userData.user,
+                kho: userData.kho || '',
+                sheetId: userData.idSheet || ''
+            };
+        }
 
-    const uLower = String(userData.user || '').trim().toLowerCase();
-    const bossStr = String(userData.boss || '').trim().toLowerCase();
-    const bossCode = bossStr.split('-')[0].trim();
-    const roleLower = String(userData.role || '').trim().toLowerCase();
-    const isBoss = ['boss', 'ql', 'admin', 'manager', 'ch'].includes(roleLower) ||
-                   (uLower !== '' && (uLower === bossCode || uLower === bossStr));
+        // Hỗ trợ môi trường Netlify Boss (NextBi)
+        let netlifyAuth = null;
+        try { netlifyAuth = JSON.parse(sessionStorage.getItem('UHWOA_AUTH') || 'null'); } catch (e) {}
 
-    // Tiện ích này chỉ hiển thị cho Boss
-    if (!isBoss) return null;
+        const stateUser = context && context.AUTH_STATE && context.AUTH_STATE.isAuthorized ? context.AUTH_STATE.userName : '';
+        const actorUser = (netlifyAuth && netlifyAuth.userBI) ? netlifyAuth.userBI : stateUser;
+        if (!actorUser || actorUser === '---') return null;
+
+        let localCfg = {};
+        try { localCfg = JSON.parse(localStorage.getItem('TGDD_BI_STORE_PERMANENT_CONFIG_GM_V1') || '{}'); } catch (e) {}
+
+        return {
+            actorUser: actorUser,
+            displayName: (netlifyAuth && netlifyAuth.fullName) ? netlifyAuth.fullName : actorUser,
+            kho: localCfg.shopCode1 || '',
+            sheetId: localCfg.historySheetId || '',
+            localCfg: localCfg
+        };
+    };
+
+    const initAuth = getAuthContext();
+    if (!initAuth) return null;
 
     const escapeHtml = (str) => {
         if (str === null || str === undefined) return '';
@@ -23,6 +50,14 @@
     };
 
     const formatVNĐ = (num) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
+
+    const showAlert = (title, msg) => {
+        if (context && context.UI && typeof context.UI.showMsg === 'function') {
+            context.UI.showMsg(title, msg, 'error');
+        } else {
+            alert(`${title}: ${msg}`);
+        }
+    };
 
     const CSS = `
         #qst-boss-wrapper { position:fixed; inset:0; background:rgba(15,23,42,0.95); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f8fafc; display:none; justify-content:center; align-items:flex-start; padding:20px; }
@@ -63,8 +98,8 @@
         .qst-fund-icon { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:bold; flex-shrink:0; }
         .qst-f-icon-thu { background:rgba(16,185,129,0.2); color:#10b981; }
         .qst-f-icon-chi { background:rgba(239,68,68,0.2); color:#ef4444; }
-        .qst-fi-reason { flex:1; font-size:14px; font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .qst-fi-user { font-size:11px; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:90px; background:rgba(0,0,0,0.3); padding:3px 6px; border-radius:4px; }
+        .qst-fi-reason { flex:1; min-width:0; font-size:14px; font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .qst-fi-user { font-size:11px; color:#cbd5e1; white-space:nowrap; flex-shrink:0; background:rgba(0,0,0,0.3); padding:3px 8px; border-radius:4px; }
         .qst-fi-amount { font-size:16px; font-weight:900; white-space:nowrap; flex-shrink:0; }
         .qst-f-text-thu { color:#10b981; }
         .qst-f-text-chi { color:#ef4444; }
@@ -85,9 +120,22 @@
         return (emp && emp.fn) ? `${emp.fn} - ${emp.u}` : u;
     };
 
+    const getCreatorNameOnly = (u) => {
+        const full = String(getEmpDisplayName(u) || '').trim();
+        if (!full || full === '---') return '---';
+        const parts = full.split('-').map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+            return /^\d+$/.test(parts[0]) ? parts.slice(1).join(' - ') : parts[0];
+        }
+        return full;
+    };
+
     const callFundAPI = async (payload) => {
-        const currentUser = window.GLOBAL_AUTH && window.GLOBAL_AUTH.currentUserData;
-        const body = Object.assign({ actorUser: currentUser.user }, payload);
+        const auth = getAuthContext();
+        const body = Object.assign({
+            actorUser: auth.actorUser,
+            sheetId: auth.sheetId || ''
+        }, payload);
         const res = await fetch(QST_API_URL, { method: 'POST', body: JSON.stringify(body) });
         return JSON.parse(await res.text());
     };
@@ -133,7 +181,7 @@
                     <input type="date" id="qst-b-date" class="qst-input" value="${defaultDate}" style="color:${colorMain}; font-weight:bold;">
                     <label class="qst-label">Số tiền (VNĐ):</label>
                     <input type="text" id="qst-b-amount" class="qst-input" placeholder="Ví dụ: 50,000" style="font-size:20px; font-weight:bold; color:${colorMain};" autocomplete="off">
-                    <label class="qst-label">Nội dung ${type} ${shopCode ? `(Kho ${shopCode})` : ''}:</label>
+                    <label class="qst-label">Nội dung ${type} ${shopCode ? `(Kho ${escapeHtml(shopCode)})` : ''}:</label>
                     <textarea id="qst-b-reason" class="qst-input" placeholder="Nhập nội dung chi tiết..." rows="2" style="resize:none; font-family:inherit; margin-bottom:0;"></textarea>
                     <div style="display:flex; gap:10px; margin-top:20px;">
                         <button id="qst-b-cancel" style="flex:1; padding:10px; background:rgba(255,255,255,0.1); border:none; border-radius:8px; color:#fff; font-weight:bold; cursor:pointer;">Hủy</button>
@@ -211,14 +259,32 @@
         modal.onclick = (e) => { if (e.target === modal) close(); };
     };
 
-    const renderBossFund = (keeper, trans, employees, reloadFn) => {
+    const renderBossFund = (keeper, trans, employees, auth, reloadFn) => {
         EMPLOYEES_LIST = Array.isArray(employees) ? employees : [];
-        const currentUser = window.GLOBAL_AUTH.currentUserData;
         const body = document.getElementById('qst-boss-body');
 
+        // Nếu sheet Nhanvien chưa có danh sách nhân viên thì lấy từ Cài đặt Netlify
+        if (EMPLOYEES_LIST.length === 0 && auth.localCfg && Array.isArray(auth.localCfg.staffList)) {
+            EMPLOYEES_LIST = auth.localCfg.staffList.map(st => {
+                const fullName = String(st.name || '').trim();
+                const dash = fullName.indexOf('-');
+                const u = dash !== -1 ? fullName.substring(0, dash).trim() : fullName;
+                const fn = dash !== -1 ? fullName.substring(dash + 1).trim() : fullName;
+                const sIdx = st.shopIdx || '1';
+                const kho = String(auth.localCfg[`shopCode${sIdx}`] || auth.localCfg[`makho${sIdx}`] || '').trim();
+                return { u, fn, s: kho, role: st.role || 'NV' };
+            });
+        }
+
         let actualShops = [...new Set(EMPLOYEES_LIST.map(e => String(e.s || '').trim()).filter(Boolean))];
-        if (currentUser.kho && !actualShops.includes(String(currentUser.kho).trim())) {
-            actualShops.unshift(String(currentUser.kho).trim());
+        if (auth.localCfg) {
+            for (let i = 1; i <= 5; i++) {
+                const c = String(auth.localCfg[`shopCode${i}`] || auth.localCfg[`makho${i}`] || '').trim();
+                if (c && !actualShops.includes(c)) actualShops.push(c);
+            }
+        }
+        if (auth.kho && !actualShops.includes(String(auth.kho).trim())) {
+            actualShops.unshift(String(auth.kho).trim());
         }
         if (actualShops.length === 0) actualShops = ['CHUNG'];
 
@@ -281,8 +347,8 @@
                         </div>
                         <div class="qst-fi-row-2">
                             <div class="qst-fund-icon ${isThu ? 'qst-f-icon-thu' : 'qst-f-icon-chi'}">${isThu ? '↓' : '↑'}</div>
-                            <div class="qst-fi-reason" title="${escapeHtml(t.reason)}">${shopBadge}${escapeHtml(t.reason)}</div>
-                            <div class="qst-fi-user" title="${escapeHtml(getEmpDisplayName(t.user))}">👤 ${escapeHtml(String(getEmpDisplayName(t.user)).split('-')[0].trim())}</div>
+                            <div class="qst-fi-reason" style="min-width:0;" title="${escapeHtml(t.reason)}">${shopBadge}${escapeHtml(t.reason)}</div>
+                            <div class="qst-fi-user" style="max-width:none; overflow:visible; flex-shrink:0; white-space:nowrap;" title="${escapeHtml(getEmpDisplayName(t.user))}">👤 ${escapeHtml(getCreatorNameOnly(t.user))}</div>
                             <div class="qst-fi-amount ${isThu ? 'qst-f-text-thu' : 'qst-f-text-chi'}">${isThu ? '+' : '-'}${formatVNĐ(t.amount)}</div>
                         </div>
                     </div>
@@ -336,7 +402,8 @@
 
         actualShops.forEach(s => {
             const safeS = s.replace(/[^a-zA-Z0-9]/g, '_');
-            const currentKeeper = keeperObj[s] || '';
+            const keeperKey = Object.keys(keeperObj).find(k => String(k).trim().toLowerCase() === s.toLowerCase());
+            const currentKeeper = keeperKey ? keeperObj[keeperKey] : '';
             const isLocked = !!currentKeeper;
             const displayStyle = actualShops.length === 1 ? 'display:block;' : 'display:none;';
 
@@ -440,7 +507,12 @@
 
     const openApp = async () => {
         if (!QST_API_URL || QST_API_URL.includes('THAY_LINK_WEB_APP')) {
-            return context.UI.showMsg('Chưa cấu hình API', 'Vui lòng dán link Web App GAS Quỹ Siêu Thị vào biến QST_API_URL!', 'error');
+            return showAlert('Chưa cấu hình API', 'Vui lòng dán link Web App GAS Quỹ Siêu Thị vào biến QST_API_URL!');
+        }
+
+        const auth = getAuthContext();
+        if (!auth) {
+            return showAlert('Thông báo', 'Không xác định được tài khoản Quản lý!');
         }
 
         let wrapper = document.getElementById('qst-boss-wrapper');
@@ -464,8 +536,7 @@
             document.getElementById('qst-boss-close').onclick = () => wrapper.classList.remove('open');
         }
 
-        const currentUser = window.GLOBAL_AUTH.currentUserData;
-        document.getElementById('qst-boss-user-lbl').innerText = `👤 ${currentUser.name || currentUser.user}`;
+        document.getElementById('qst-boss-user-lbl').innerText = `👤 ${auth.displayName}`;
         wrapper.classList.add('open');
 
         const loadData = async () => {
@@ -474,7 +545,7 @@
             try {
                 const json = await callFundAPI({ action: 'fund_get' });
                 if (json.status !== 'success') throw new Error(json.msg || 'Lỗi tải dữ liệu');
-                renderBossFund(json.keeper, json.trans || [], json.employees || [], loadData);
+                renderBossFund(json.keeper, json.trans || [], json.employees || [], auth, loadData);
             } catch (e) {
                 body.innerHTML = `<div style="color:#ef4444; text-align:center; padding:20px;">❌ ${escapeHtml(e.message)}</div>`;
             }
@@ -484,7 +555,7 @@
     };
 
     return {
-        name: 'Quỹ ST (QL)',
+        name: 'Quỹ Siêu Thị',
         bgColor: '#059669',
         icon: `<svg viewBox="0 0 24 24"><path fill="white" d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>`,
         css: CSS,
