@@ -58,8 +58,8 @@
         .qst-nv-icon { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:bold; flex-shrink:0; }
         .qst-nv-icon-thu { background:rgba(16,185,129,0.2); color:#10b981; }
         .qst-nv-icon-chi { background:rgba(239,68,68,0.2); color:#ef4444; }
-        .qst-nv-reason { flex:1; font-size:14px; font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .qst-nv-user { font-size:11px; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:90px; background:rgba(0,0,0,0.3); padding:3px 6px; border-radius:4px; }
+        .qst-nv-reason { flex:1; min-width:0; font-size:14px; font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .qst-nv-user { font-size:11px; color:#cbd5e1; white-space:nowrap; flex-shrink:0; background:rgba(0,0,0,0.3); padding:3px 8px; border-radius:4px; }
         .qst-nv-amount { font-size:16px; font-weight:900; white-space:nowrap; flex-shrink:0; }
         .qst-nv-text-thu { color:#10b981; }
         .qst-nv-text-chi { color:#ef4444; }
@@ -78,6 +78,16 @@
         if (!u) return '---';
         const emp = EMPLOYEES_LIST.find(x => String(x.u).toLowerCase() === String(u).toLowerCase());
         return (emp && emp.fn) ? `${emp.fn} - ${emp.u}` : u;
+    };
+
+    const getCreatorNameOnly = (u) => {
+        const full = String(getEmpDisplayName(u) || '').trim();
+        if (!full || full === '---') return '---';
+        const parts = full.split('-').map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+            return /^\d+$/.test(parts[0]) ? parts.slice(1).join(' - ') : parts[0];
+        }
+        return full;
     };
 
     const checkIsKeeper = (keeperStr, userCode) => {
@@ -277,7 +287,7 @@
                         <div class="qst-nv-row-2">
                             <div class="qst-nv-icon ${isThu ? 'qst-nv-icon-thu' : 'qst-nv-icon-chi'}">${isThu ? '↓' : '↑'}</div>
                             <div class="qst-nv-reason" title="${escapeHtml(t.reason)}">${escapeHtml(t.reason)}</div>
-                            <div class="qst-nv-user" title="${escapeHtml(getEmpDisplayName(t.user))}">👤 ${escapeHtml(String(getEmpDisplayName(t.user)).split('-')[0].trim())}</div>
+                            <div class="qst-nv-user" title="${escapeHtml(getEmpDisplayName(t.user))}">👤 ${escapeHtml(getCreatorNameOnly(t.user))}</div>
                             <div class="qst-nv-amount ${isThu ? 'qst-nv-text-thu' : 'qst-nv-text-chi'}">${isThu ? '+' : '-'}${formatVNĐ(t.amount)}</div>
                         </div>
                     </div>
