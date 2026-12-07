@@ -1,6 +1,6 @@
 (function(context) {
     // ⚠️ DÁN LINK WEB APP GAS QUỸ SIÊU THỊ VÀO ĐÂY:
-    const QST_API_URL = 'https://script.google.com/macros/s/AKfycbwzu0ZET3TvxlRX-odBLuad39hNr9tNHqD_FbMvcDXvk8vxpYjPsr_u6_XOv46Lk_0b/exec';
+    const QST_API_URL = 'https://script.google.com/macros/library/d/1Oaj3XTo88UVjlLsqnsWN_rvjRJnP9gpwRAveM5sTySwatRRG98UmhflQ/2';
 
     const userData = context && context.AUTH_STATE ? context.AUTH_STATE.userData : null;
     if (!userData || !userData.boss || String(userData.boss).trim() === '') {
@@ -80,6 +80,13 @@
         return (emp && emp.fn) ? `${emp.fn} - ${emp.u}` : u;
     };
 
+    const checkIsKeeper = (keeperStr, userCode) => {
+        if (!keeperStr || !userCode) return false;
+        const u = String(userCode).trim().toLowerCase();
+        const tokens = String(keeperStr).split('-').map(x => x.trim().toLowerCase());
+        return tokens.includes(u) || String(keeperStr).toLowerCase().includes(u);
+    };
+
     const callFundAPI = async (payload) => {
         const currentUser = window.GLOBAL_AUTH.currentUserData;
         const body = Object.assign({ actorUser: currentUser.user }, payload);
@@ -128,7 +135,7 @@
                     <input type="date" id="qst-n-date" class="qst-nv-input" value="${defaultDate}" style="color:${colorMain}; font-weight:bold;">
                     <label class="qst-nv-label">Số tiền (VNĐ):</label>
                     <input type="text" id="qst-n-amount" class="qst-nv-input" placeholder="Ví dụ: 50,000" style="font-size:20px; font-weight:bold; color:${colorMain};" autocomplete="off">
-                    <label class="qst-nv-label">Nội dung ${type} ${shopCode ? `(Kho ${shopCode})` : ''}:</label>
+                    <label class="qst-nv-label">Nội dung ${type} ${shopCode && shopCode !== 'CHUNG' ? `(Kho ${escapeHtml(shopCode)})` : ''}:</label>
                     <textarea id="qst-n-reason" class="qst-nv-input" placeholder="Nhập nội dung chi tiết..." rows="2" style="resize:none; font-family:inherit; margin-bottom:0;"></textarea>
                     <div style="display:flex; gap:10px; margin-top:20px;">
                         <button id="qst-n-cancel" style="flex:1; padding:10px; background:rgba(255,255,255,0.1); border:none; border-radius:8px; color:#fff; font-weight:bold; cursor:pointer;">Hủy</button>
@@ -180,7 +187,7 @@
             <div class="qst-nv-modal-overlay" id="qst-nv-detail-modal">
                 <div class="qst-nv-modal-box" style="padding:0;">
                     <div style="background:rgba(0,0,0,0.3); padding:15px 20px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between; align-items:center;">
-                        <b style="color:#38bdf8; font-size:16px;">Chi Tiết Thu/Chi ${shopCode ? `(Kho ${escapeHtml(shopCode)})` : ''}</b>
+                        <b style="color:#38bdf8; font-size:16px;">Chi Tiết Thu/Chi ${shopCode && shopCode !== 'CHUNG' ? `(Kho ${escapeHtml(shopCode)})` : ''}</b>
                         <button id="qst-ndet-close" style="background:none; border:none; color:#fff; font-size:18px; cursor:pointer;">✕</button>
                     </div>
                     <div style="padding:20px; overflow-y:auto;">
@@ -206,10 +213,22 @@
         modal.onclick = (e) => { if (e.target === modal) close(); };
     };
 
-    const renderNvFund = (keeper, trans, employees, reloadFn) => {
+    const renderNvFund = (keeper, trans, employees, userKhoFromServer, reloadFn) => {
         EMPLOYEES_LIST = Array.isArray(employees) ? employees : [];
         const currentUser = window.GLOBAL_AUTH.currentUserData;
-        const myShop = String(currentUser.kho || 'CHUNG').trim();
+
+        // Lấy Kho từ server (nếu localStorage chưa có thì tự dò trong employees và cập nhật luôn)
+        let resolvedKho = userKhoFromServer || currentUser.kho;
+        if (!resolvedKho && EMPLOYEES_LIST.length > 0) {
+            const me = EMPLOYEES_LIST.find(e => String(e.u).trim().toLowerCase() === String(currentUser.user).trim().toLowerCase());
+            if (me && me.s) resolvedKho = me.s;
+        }
+        if (resolvedKho && !currentUser.kho) {
+            currentUser.kho = resolvedKho;
+            try { localStorage.setItem('tgdd_guest_account_v2', JSON.stringify(currentUser)); } catch (e) {}
+        }
+
+        const myShop = String(resolvedKho || 'CHUNG').trim();
         const body = document.getElementById('qst-nv-body');
 
         let keeperObj = {};
@@ -220,8 +239,10 @@
             } else { keeperObj[myShop] = kStr; }
         }
 
-        const currentKeeper = keeperObj[myShop] || '';
-        const isKeeper = currentKeeper && currentKeeper.toLowerCase().includes(String(currentUser.user).trim().toLowerCase());
+        // Tìm đúng key kho (không phân biệt hoa thường/khoảng trắng)
+        const keeperKey = Object.keys(keeperObj).find(k => String(k).trim().toLowerCase() === myShop.toLowerCase());
+        const currentKeeper = keeperKey ? keeperObj[keeperKey] : '';
+        const isKeeper = checkIsKeeper(currentKeeper, currentUser.user);
 
         let balance = 0;
         const myTrans = [];
@@ -347,7 +368,7 @@
             try {
                 const json = await callFundAPI({ action: 'fund_get' });
                 if (json.status !== 'success') throw new Error(json.msg || 'Lỗi tải dữ liệu');
-                renderNvFund(json.keeper, json.trans || [], json.employees || [], loadData);
+                renderNvFund(json.keeper, json.trans || [], json.employees || [], json.userKho, loadData);
             } catch (e) {
                 body.innerHTML = `<div style="color:#ef4444; text-align:center; padding:20px;">❌ ${escapeHtml(e.message)}</div>`;
             }
