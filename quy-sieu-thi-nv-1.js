@@ -286,8 +286,8 @@
                         </div>
                         <div class="qst-nv-row-2">
                             <div class="qst-nv-icon ${isThu ? 'qst-nv-icon-thu' : 'qst-nv-icon-chi'}">${isThu ? '↓' : '↑'}</div>
-                            <div class="qst-nv-reason" title="${escapeHtml(t.reason)}">${escapeHtml(t.reason)}</div>
-                            <div class="qst-nv-user" title="${escapeHtml(getEmpDisplayName(t.user))}">👤 ${escapeHtml(getCreatorNameOnly(t.user))}</div>
+                            <div class="qst-nv-reason" style="min-width:0;" title="${escapeHtml(t.reason)}">${escapeHtml(t.reason)}</div>
+                            <div class="qst-nv-user" style="max-width:none; overflow:visible; text-overflow:clip; flex-shrink:0; white-space:nowrap;" title="${escapeHtml(getEmpDisplayName(t.user))}">👤 ${escapeHtml(getCreatorNameOnly(t.user))}</div>
                             <div class="qst-nv-amount ${isThu ? 'qst-nv-text-thu' : 'qst-nv-text-chi'}">${isThu ? '+' : '-'}${formatVNĐ(t.amount)}</div>
                         </div>
                     </div>
