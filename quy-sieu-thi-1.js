@@ -1,6 +1,6 @@
 (function(context) {
     // ⚠️ DÁN LINK WEB APP GAS QUỸ SIÊU THỊ VÀO ĐÂY:
-    const QST_API_URL = 'https://script.google.com/macros/library/d/1Oaj3XTo88UVjlLsqnsWN_rvjRJnP9gpwRAveM5sTySwatRRG98UmhflQ/2';
+    const QST_API_URL = 'https://script.google.com/macros/s/AKfycbwzu0ZET3TvxlRX-odBLuad39hNr9tNHqD_FbMvcDXvk8vxpYjPsr_u6_XOv46Lk_0b/exec';
 
     const userData = context && context.AUTH_STATE ? context.AUTH_STATE.userData : null;
     if (!userData || !userData.boss || String(userData.boss).trim() === '') {
