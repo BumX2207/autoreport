@@ -1,5 +1,5 @@
 (function(context) {
-    // ⚠️ DÁN LINK WEB APP GAS BÁO CÁO TRUYỀN THÔNG VÀO ĐÂY:
+    // ⚠️ LINK WEB APP GAS BÁO CÁO TRUYỀN THÔNG (chỉ dùng để ghi & đọc lịch sử trên idSheet):
     const BCTT_API_URL = 'https://script.google.com/macros/s/AKfycbwg5Om5AV6MWlT4ysnquR0M3AarKQGtewWr-HurrK-C50CJPUqA8Z6lYG6tK9eab6Gi/exec';
 
     const userData = context && context.AUTH_STATE ? context.AUTH_STATE.userData : null;
@@ -10,10 +10,10 @@
     }
 
     const CATEGORIES = [
-        { key: 'Tờ rơi', icon: '📄', desc: 'Đính kèm nhiều hình ảnh (Tự động đếm số lượng)', accept: 'image/*', allowVideo: false, showCountBadge: true },
-        { key: 'Roadshow', icon: '🚗', desc: 'Đính kèm hình ảnh và video', accept: 'image/*,video/*', allowVideo: true, showCountBadge: false },
-        { key: 'Livestream', icon: '🎥', desc: 'Đính kèm hình ảnh và video', accept: 'image/*,video/*', allowVideo: true, showCountBadge: false },
-        { key: 'Mạng xã hội', icon: '🌐', desc: 'Đính kèm nhiều hình ảnh', accept: 'image/*', allowVideo: false, showCountBadge: false }
+        { key: 'Tờ rơi', icon: '📄', desc: 'Đính kèm nhiều hình ảnh (Tự động đếm số lượng)', accept: 'image/*', allowVideo: false },
+        { key: 'Roadshow', icon: '🚗', desc: 'Đính kèm hình ảnh và video', accept: 'image/*,video/*', allowVideo: true },
+        { key: 'Livestream', icon: '🎥', desc: 'Đính kèm hình ảnh và video', accept: 'image/*,video/*', allowVideo: true },
+        { key: 'Mạng xã hội', icon: '🌐', desc: 'Đính kèm nhiều hình ảnh', accept: 'image/*', allowVideo: false }
     ];
 
     const selectedFiles = {
@@ -28,13 +28,32 @@
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
 
+    const getVietnamDateStr = () => {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            }).formatToParts(new Date());
+            const p = {};
+            parts.forEach(x => p[x.type] = x.value);
+            return `${p.day}-${p.month}-${p.year}`;
+        } catch (e) {
+            const d = new Date();
+            return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+        }
+    };
+
     const CSS = `
         #bctt-wrapper { position:fixed; inset:0; background:rgba(15,23,42,0.95); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f8fafc; display:none; justify-content:center; align-items:flex-start; padding:16px; }
         #bctt-wrapper.open { display:flex; }
         #bctt-wrapper * { box-sizing:border-box; }
         .bctt-screen { display:flex; flex-direction:column; width:100%; max-width:860px; height:calc(100vh - 32px); background:rgba(30,41,59,0.8); border-radius:16px; border:1px solid rgba(255,255,255,0.12); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
-        .bctt-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:15px 20px; background:rgba(15,23,42,0.9); border-bottom:1px solid rgba(255,255,255,0.1); gap:10px; }
+        .bctt-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:rgba(15,23,42,0.9); border-bottom:1px solid rgba(255,255,255,0.1); gap:10px; flex-wrap:wrap; }
         .bctt-title { font-size:17px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
+        .bctt-drive-btn { padding:5px 10px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:11px; font-weight:700; cursor:pointer; }
+        .bctt-drive-btn.connected { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4); color:#34d399; }
         .bctt-close-btn { background:rgba(255,255,255,0.1); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; display:flex; justify-content:center; align-items:center; }
         .bctt-close-btn:hover { background:#ef4444; }
         .bctt-tabs { display:flex; gap:10px; padding:10px 20px; background:rgba(15,23,42,0.6); border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0; }
@@ -59,12 +78,10 @@
         .bctt-vid-tag { position:absolute; bottom:2px; left:2px; background:rgba(0,0,0,0.75); color:#38bdf8; font-size:9px; font-weight:bold; padding:1px 5px; border-radius:4px; }
         .bctt-del-file { position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; background:rgba(239,68,68,0.9); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 
-        /* Loading overlay */
         #bctt-loading { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.88); z-index:2147483655; justify-content:center; align-items:center; flex-direction:column; color:#fff; padding:20px; text-align:center; }
         .bctt-spinner { border:4px solid rgba(255,255,255,0.12); border-top:4px solid #38bdf8; border-radius:50%; width:42px; height:42px; animation:bctt-spin 1s linear infinite; margin-bottom:14px; }
         @keyframes bctt-spin { 100% { transform:rotate(360deg); } }
 
-        /* Lịch sử */
         .bctt-his-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; margin-bottom:14px; overflow:hidden; }
         .bctt-his-head { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:rgba(56,189,248,0.1); border-bottom:1px solid rgba(56,189,248,0.15); gap:10px; flex-wrap:wrap; }
         .bctt-his-body { padding:14px 16px; display:flex; flex-direction:column; gap:14px; }
@@ -75,21 +92,20 @@
         .bctt-his-video-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:12px; font-weight:700; cursor:pointer; }
         .bctt-his-video-btn:hover { background:rgba(56,189,248,0.22); color:#fff; }
 
-        /* Lightbox xem ảnh / video */
         #bctt-media-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
         #bctt-media-modal.open { display:flex; }
         #bctt-media-close { position:absolute; top:18px; right:20px; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,0.15); border:none; color:#fff; font-size:20px; cursor:pointer; }
         #bctt-media-close:hover { background:#ef4444; }
     `;
 
-    const compressImageToBase64 = (file) => new Promise((resolve, reject) => {
+    const compressImageToBlob = (file) => new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
         reader.onload = (ev) => {
             const img = new Image();
             img.onerror = reject;
             img.onload = () => {
-                const maxDim = 1280;
+                const maxDim = 1400;
                 let w = img.width;
                 let h = img.height;
                 if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -99,36 +115,17 @@
                 canvas.width = w;
                 canvas.height = h;
                 canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-                resolve({
-                    mimeType: 'image/jpeg',
-                    base64: dataUrl.split(',')[1]
-                });
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(blob);
+                    else reject(new Error('Không nén được ảnh!'));
+                }, 'image/jpeg', 0.8);
             };
             img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
     });
 
-    const readVideoToBase64 = (file) => new Promise((resolve, reject) => {
-        if (file.size > 35 * 1024 * 1024) {
-            reject(new Error(`Video "${file.name}" lớn hơn 35MB, vượt giới hạn tải lên của máy chủ Google!`));
-            return;
-        }
-        const reader = new FileReader();
-        reader.onerror = reject;
-        reader.onload = () => {
-            const res = String(reader.result || '');
-            const idx = res.indexOf(',');
-            resolve({
-                mimeType: file.type || 'video/mp4',
-                base64: idx !== -1 ? res.substring(idx + 1) : res
-            });
-        };
-        reader.readAsDataURL(file);
-    });
-
-    const callAPI = async (payload) => {
+    const callSheetAPI = async (payload) => {
         const currentUser = window.GLOBAL_AUTH && window.GLOBAL_AUTH.currentUserData;
         const body = Object.assign({ actorUser: currentUser.user }, payload);
         const res = await fetch(BCTT_API_URL, { method: 'POST', body: JSON.stringify(body) });
@@ -149,6 +146,20 @@
     const hideLoading = () => {
         const el = document.getElementById('bctt-loading');
         if (el) el.style.display = 'none';
+    };
+
+    const refreshDriveButtonUI = () => {
+        const btn = document.getElementById('bctt-drive-btn');
+        const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+        if (!btn || !gds) return;
+        const c = gds.getCachedAuth();
+        if (gds.hasValidToken() && c?.email) {
+            btn.textContent = `✅ Drive: ${c.email}`;
+            btn.classList.add('connected');
+        } else {
+            btn.textContent = `☁️ Kết nối Google Drive`;
+            btn.classList.remove('connected');
+        }
     };
 
     const renderCategoryPreviews = (catKey) => {
@@ -264,7 +275,7 @@
         document.getElementById('bctt-his-refresh').onclick = loadHistoryUI;
 
         try {
-            const json = await callAPI({ action: 'get_history' });
+            const json = await callSheetAPI({ action: 'get_history' });
             if (json.status !== 'success') throw new Error(json.msg || 'Lỗi tải lịch sử');
 
             const records = Array.isArray(json.records) ? json.records : [];
@@ -330,6 +341,16 @@
     };
 
     const submitReport = async () => {
+        const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+        if (!gds) {
+            return alert('❌ Không tìm thấy GOOGLE_DRIVE_SERVICE trong index.html!');
+        }
+
+        const currentUser = window.GLOBAL_AUTH && window.GLOBAL_AUTH.currentUserData;
+        if (!currentUser || !currentUser.idFolder) {
+            return alert('❌ Tài khoản chưa có ID Folder Google Drive của Boss!');
+        }
+
         const activeCats = CATEGORIES.map(c => c.key).filter(k => selectedFiles[k].length > 0);
         if (activeCats.length === 0) {
             return alert('⚠️ Bạn chưa đính kèm hình ảnh hoặc video nào!');
@@ -340,68 +361,65 @@
         btn.disabled = true;
 
         try {
-            showLoading('⏳ Đang chuẩn bị thư mục trên Google Drive...');
-            const prep = await callAPI({ action: 'prepare_upload', categories: activeCats });
-            if (prep.status !== 'success') throw new Error(prep.msg || 'Lỗi tạo thư mục Drive');
+            showLoading('🔐 Đang kết nối Google Drive...');
+            await gds.verifyFolderAccess(currentUser.idFolder);
+            refreshDriveButtonUI();
 
+            showLoading('📁 Đang kiểm tra & tạo cây thư mục trên Drive Boss...');
+            const rootBcttFolderId = await gds.findOrCreateFolder('Báo cáo truyền thông', currentUser.idFolder);
+            const todayStr = getVietnamDateStr();
+            const dayFolderId = await gds.findOrCreateFolder(todayStr, rootBcttFolderId);
+            const dayFolderUrl = `https://drive.google.com/drive/folders/${dayFolderId}`;
+
+            const fullName = currentUser.name || currentUser.user;
             const filesByCat = {};
             let uploadedCount = 0;
 
             for (const catKey of activeCats) {
+                const catFolderId = await gds.findOrCreateFolder(catKey, dayFolderId);
+                const prefix = `${currentUser.user} - ${fullName} - ${catKey} - `;
+                let currentIdx = await gds.getMaxFileIndexByPrefix(catFolderId, prefix);
+
                 const files = selectedFiles[catKey];
-                const folderId = prep.folderMap[catKey];
-                let currentIdx = (prep.startIndexMap && prep.startIndexMap[catKey]) ? prep.startIndexMap[catKey] : 0;
                 filesByCat[catKey] = [];
 
                 for (const file of files) {
                     currentIdx++;
                     uploadedCount++;
-                    showLoading(`🚀 Đang tải lên (${uploadedCount}/${totalFiles}):\n${userData.user} - ${prep.userFullName} - ${catKey} - ${currentIdx}`);
+                    const targetFileName = `${prefix}${currentIdx}`;
+                    showLoading(`🚀 Đang tải lên Drive (${uploadedCount}/${totalFiles}):\n${targetFileName}`);
 
-                    const encoded = file.type.startsWith('video/')
-                        ? await readVideoToBase64(file)
-                        : await compressImageToBase64(file);
+                    const blobToUpload = file.type.startsWith('video/')
+                        ? file
+                        : await compressImageToBlob(file);
 
-                    const upRes = await callAPI({
-                        action: 'upload_file',
-                        folderId: folderId,
-                        category: catKey,
-                        indexNum: currentIdx,
-                        mimeType: encoded.mimeType,
-                        base64: encoded.base64
-                    });
-
-                    if (upRes.status !== 'success' || !upRes.file) {
-                        throw new Error(upRes.msg || `Lỗi khi tải file ${catKey} - ${currentIdx}`);
-                    }
-                    filesByCat[catKey].push(upRes.file);
+                    const uploaded = await gds.uploadFileToFolder(blobToUpload, catFolderId, targetFileName);
+                    filesByCat[catKey].push(uploaded);
                 }
             }
 
-            showLoading('💾 Đang lưu lịch sử báo cáo...');
-            const logRes = await callAPI({
+            showLoading('💾 Đang ghi lịch sử vào Google Sheet...');
+            const logRes = await callSheetAPI({
                 action: 'save_report_log',
-                dateStr: prep.dateStr,
-                dayFolderUrl: prep.dayFolderUrl,
+                dateStr: todayStr,
+                dayFolderUrl: dayFolderUrl,
                 filesByCat: filesByCat
             });
-            if (logRes.status !== 'success') throw new Error(logRes.msg || 'Lỗi ghi lịch sử báo cáo');
+            if (logRes.status !== 'success') throw new Error(logRes.msg || 'Lỗi ghi lịch sử vào Sheet');
 
-            // Xóa danh sách file đã chọn sau khi gửi thành công
             CATEGORIES.forEach(c => {
                 selectedFiles[c.key] = [];
                 renderCategoryPreviews(c.key);
             });
 
             hideLoading();
-            if (context.UI && context.UI.showToast) context.UI.showToast('✅ Gửi báo cáo truyền thông thành công!');
-            else alert('✅ Gửi báo cáo truyền thông thành công!');
+            if (context.UI && context.UI.showToast) context.UI.showToast('✅ Đã lưu báo cáo lên Drive Boss!');
+            else alert('✅ Đã lưu báo cáo lên Drive Boss!');
 
-            // Chuyển sang tab Lịch sử báo cáo
             document.getElementById('bctt-tab-btn-his').click();
         } catch (err) {
             hideLoading();
-            alert('❌ Thất bại: ' + err.message);
+            alert('❌ Thất bại: ' + (err?.message || err));
         } finally {
             btn.disabled = false;
         }
@@ -427,7 +445,8 @@
                 <div class="bctt-screen">
                     <div class="bctt-header">
                         <div class="bctt-title">📢 BÁO CÁO TRUYỀN THÔNG</div>
-                        <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" id="bctt-drive-btn" class="bctt-drive-btn">☁️ Kết nối Google Drive</button>
                             <span id="bctt-user-lbl" style="color:#94a3b8; font-size:13px; font-weight:600;"></span>
                             <button id="bctt-btn-close" class="bctt-close-btn">✕</button>
                         </div>
@@ -447,8 +466,15 @@
 
             buildFormUI();
 
+            document.getElementById('bctt-drive-btn').onclick = async () => {
+                const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+                if (gds) {
+                    await gds.connectInteractive();
+                    refreshDriveButtonUI();
+                }
+            };
             document.getElementById('bctt-btn-close').onclick = () => wrapper.classList.remove('open');
-            document.getElementById('bctt-btn-submit').onclick = submitReport;
+            document.getElementById('bctt-submit-btn') || (document.getElementById('bctt-btn-submit').onclick = submitReport);
             document.getElementById('bctt-media-close').onclick = () => {
                 document.getElementById('bctt-media-modal').classList.remove('open');
                 document.getElementById('bctt-media-stage').innerHTML = '';
@@ -473,6 +499,7 @@
         }
 
         document.getElementById('bctt-user-lbl').innerText = `👤 ${currentUser.name || currentUser.user}`;
+        refreshDriveButtonUI();
         document.getElementById('bctt-tab-btn-form').click();
         wrapper.classList.add('open');
     };
