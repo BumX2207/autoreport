@@ -96,6 +96,11 @@
         #bctt-media-modal.open { display:flex; }
         #bctt-media-close { position:absolute; top:18px; right:20px; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,0.15); border:none; color:#fff; font-size:20px; cursor:pointer; }
         #bctt-media-close:hover { background:#ef4444; }
+
+        /* Modal yêu cầu kết nối Google Drive */
+        #bctt-auth-prompt { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.82); backdrop-filter:blur(6px); z-index:2147483658; justify-content:center; align-items:center; padding:20px; }
+        #bctt-auth-prompt.open { display:flex; }
+        .bctt-prompt-box { width:100%; max-width:380px; background:#1e293b; border:1px solid rgba(56,189,248,0.4); border-radius:16px; padding:24px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
     `;
 
     const compressImageToBlob = (file) => new Promise((resolve, reject) => {
@@ -356,12 +361,18 @@
             return alert('⚠️ Bạn chưa đính kèm hình ảnh hoặc video nào!');
         }
 
+        // Bắt buộc người dùng phải kết nối Google Drive trước khi báo cáo
+        if (!gds.hasValidToken()) {
+            document.getElementById('bctt-auth-prompt').classList.add('open');
+            return;
+        }
+
         const totalFiles = activeCats.reduce((sum, k) => sum + selectedFiles[k].length, 0);
         const btn = document.getElementById('bctt-btn-submit');
         btn.disabled = true;
 
         try {
-            showLoading('🔐 Đang kết nối Google Drive...');
+            showLoading('🔐 Đang kiểm tra quyền thư mục Google Drive...');
             await gds.verifyFolderAccess(currentUser.idFolder);
             refreshDriveButtonUI();
 
@@ -442,6 +453,17 @@
             wrapper.innerHTML = `
                 <div id="bctt-loading"><div class="bctt-spinner"></div><div id="bctt-load-text" style="font-size:14px; font-weight:bold; white-space:pre-line;">Đang xử lý...</div></div>
                 <div id="bctt-media-modal"><button id="bctt-media-close">✕</button><div id="bctt-media-stage"></div></div>
+                <div id="bctt-auth-prompt">
+                    <div class="bctt-prompt-box">
+                        <div style="font-size:40px; margin-bottom:10px;">☁️</div>
+                        <div style="font-size:17px; font-weight:800; color:#38bdf8; margin-bottom:8px;">Yêu cầu kết nối Google Drive</div>
+                        <p style="font-size:13px; color:#cbd5e1; line-height:1.5; margin-bottom:20px;">Bạn chưa kết nối tài khoản Google của mình. Vui lòng kết nối Google Drive để hệ thống tải hình ảnh và video báo cáo lên.</p>
+                        <div style="display:flex; gap:10px;">
+                            <button type="button" id="bctt-prompt-cancel" style="flex:1; padding:10px; border-radius:8px; border:none; background:#334155; color:#fff; font-weight:bold; cursor:pointer;">Để sau</button>
+                            <button type="button" id="bctt-prompt-connect" style="flex:1.5; padding:10px; border-radius:8px; border:none; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; font-weight:bold; cursor:pointer;">☁️ Kết nối ngay</button>
+                        </div>
+                    </div>
+                </div>
                 <div class="bctt-screen">
                     <div class="bctt-header">
                         <div class="bctt-title">📢 BÁO CÁO TRUYỀN THÔNG</div>
@@ -473,8 +495,22 @@
                     refreshDriveButtonUI();
                 }
             };
+            document.getElementById('bctt-prompt-cancel').onclick = () => {
+                document.getElementById('bctt-auth-prompt').classList.remove('open');
+            };
+            document.getElementById('bctt-prompt-connect').onclick = async () => {
+                const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+                if (gds) {
+                    const ok = await gds.connectInteractive();
+                    refreshDriveButtonUI();
+                    if (ok) {
+                        document.getElementById('bctt-auth-prompt').classList.remove('open');
+                        submitReport();
+                    }
+                }
+            };
             document.getElementById('bctt-btn-close').onclick = () => wrapper.classList.remove('open');
-            document.getElementById('bctt-submit-btn') || (document.getElementById('bctt-btn-submit').onclick = submitReport);
+            document.getElementById('bctt-btn-submit').onclick = submitReport;
             document.getElementById('bctt-media-close').onclick = () => {
                 document.getElementById('bctt-media-modal').classList.remove('open');
                 document.getElementById('bctt-media-stage').innerHTML = '';
