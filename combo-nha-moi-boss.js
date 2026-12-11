@@ -59,7 +59,7 @@
         #cnm-boss-wrapper { position:fixed; inset:0; background:rgba(5,8,18,0.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f1f5f9; display:none; justify-content:center; align-items:center; padding:12px; }
         #cnm-boss-wrapper.open { display:flex; }
         #cnm-boss-wrapper * { box-sizing:border-box; }
-        .cnmb-shell { width:100%; max-width:1260px; height:calc(100vh - 24px); background:linear-gradient(180deg,#0f172a,#090d16); border:1px solid rgba(56,189,248,0.22); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 70px rgba(0,0,0,0.8); }
+        .cnmb-shell { width:100%; height:calc(100vh - 24px); background:linear-gradient(180deg,#0f172a,#090d16); border:1px solid rgba(56,189,248,0.22); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 70px rgba(0,0,0,0.8); }
         .cnmb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); gap:10px; flex-wrap:wrap; }
         .cnmb-title { font-size:16px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
         .cnmb-close { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; cursor:pointer; }
