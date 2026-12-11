@@ -1,0 +1,776 @@
+(function(context) {
+    // ⚠️ DÁN LINK WEB APP GAS COMBO NHÀ MỚI VÀO ĐÂY:
+    const COMBO_API_URL = 'https://script.google.com/macros/s/AKfycbwkBlwedQLrrRS1-Yvu18s0i1h0XHlQpiXtoDudKe8A1Ozdxxbot1y4GQq333KyEG1IDg/exec';
+
+    const getBossContext = () => {
+        const userData = context && context.AUTH_STATE ? context.AUTH_STATE.userData : null;
+        if (userData) {
+            if (!userData.boss || String(userData.boss).trim() === '') return null;
+            const uLower = String(userData.user || '').trim().toLowerCase();
+            const bossStr = String(userData.boss || '').trim().toLowerCase();
+            const bossCode = bossStr.split('-')[0].trim();
+            const roleLower = String(userData.role || '').trim().toLowerCase();
+            const isBoss = ['boss', 'ql', 'admin', 'manager', 'ch'].includes(roleLower) ||
+                           (uLower !== '' && (uLower === bossCode || uLower === bossStr));
+            if (!isBoss) return null;
+            return {
+                actorUser: userData.user,
+                displayName: userData.name || userData.user,
+                sheetId: userData.idSheet || '',
+                idFolder: userData.idFolder || '',
+                kho: userData.kho || '',
+                localCfg: {}
+            };
+        }
+
+        let netlifyAuth = null;
+        try { netlifyAuth = JSON.parse(sessionStorage.getItem('UHWOA_AUTH') || 'null'); } catch (e) {}
+
+        const stateUser = context && context.AUTH_STATE && context.AUTH_STATE.isAuthorized ? context.AUTH_STATE.userName : '';
+        const actorUser = (netlifyAuth && netlifyAuth.userBI) ? netlifyAuth.userBI : stateUser;
+        if (!actorUser || actorUser === '---') return null;
+
+        let localCfg = {};
+        try { localCfg = JSON.parse(localStorage.getItem('TGDD_BI_STORE_PERMANENT_CONFIG_GM_V1') || '{}'); } catch (e) {}
+
+        return {
+            actorUser: actorUser,
+            displayName: (netlifyAuth && netlifyAuth.fullName) ? netlifyAuth.fullName : actorUser,
+            sheetId: localCfg.historySheetId || '',
+            idFolder: localCfg.driveFolderId || '',
+            kho: localCfg.shopCode1 || localCfg.makho1 || '',
+            localCfg: localCfg
+        };
+    };
+
+    if (!getBossContext()) return null;
+
+    const escapeHtml = (str) => {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+
+    const showAlert = (title, msg) => {
+        if (context && context.UI && typeof context.UI.showMsg === 'function') context.UI.showMsg(title, msg, 'error');
+        else alert(`${title}: ${msg}`);
+    };
+
+    const CSS = `
+        #cnm-boss-wrapper { position:fixed; inset:0; background:rgba(5,8,18,0.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f1f5f9; display:none; justify-content:center; align-items:center; padding:12px; }
+        #cnm-boss-wrapper.open { display:flex; }
+        #cnm-boss-wrapper * { box-sizing:border-box; }
+        .cnmb-shell { width:100%; max-width:1260px; height:calc(100vh - 24px); background:linear-gradient(180deg,#0f172a,#090d16); border:1px solid rgba(56,189,248,0.22); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 70px rgba(0,0,0,0.8); }
+        .cnmb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); gap:10px; flex-wrap:wrap; }
+        .cnmb-title { font-size:16px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
+        .cnmb-close { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; cursor:pointer; }
+        .cnmb-close:hover { background:#ef4444; }
+
+        .cnmb-tabs { flex-shrink:0; display:flex; gap:10px; padding:10px 20px; background:rgba(15,23,42,0.6); border-bottom:1px solid rgba(255,255,255,0.06); }
+        .cnmb-tab { flex:1; padding:10px; border-radius:9px; border:none; background:rgba(255,255,255,0.05); color:#94a3b8; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
+        .cnmb-tab.active { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; }
+        .cnmb-body { flex:1; overflow-y:auto; padding:18px 20px; }
+
+        /* Dashboard KPI */
+        .cnmb-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:16px; }
+        .cnmb-kpi { position:relative; padding:14px 16px; border-radius:14px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.08); overflow:hidden; }
+        .cnmb-kpi::after { content:''; position:absolute; top:0; left:0; width:100%; height:3px; }
+        .cnmb-kpi.blue::after { background:linear-gradient(90deg,#38bdf8,#2563eb); }
+        .cnmb-kpi.amber::after { background:linear-gradient(90deg,#fbbf24,#f59e0b); }
+        .cnmb-kpi.emerald::after { background:linear-gradient(90deg,#34d399,#059669); }
+        .cnmb-kpi.purple::after { background:linear-gradient(90deg,#c084fc,#7c3aed); }
+        .cnmb-kpi.rose::after { background:linear-gradient(90deg,#fb7185,#e11d48); }
+        .cnmb-kpi-lbl { font-size:11px; font-weight:700; color:#94a3b8; text-transform:uppercase; }
+        .cnmb-kpi-val { font-size:26px; font-weight:900; color:#fff; margin:5px 0 3px; line-height:1.1; }
+        .cnmb-kpi-sub { font-size:11px; color:#94a3b8; }
+
+        /* Filter Bar */
+        .cnmb-filter-bar { display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; padding:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:12px; margin-bottom:14px; align-items:center; }
+        .cnmb-input, .cnmb-select, .cnmb-textarea { width:100%; padding:9px 11px; border-radius:8px; border:1px solid rgba(255,255,255,0.16); background:#070b14; color:#f8fafc; font-size:12.5px; outline:none; font-family:inherit; }
+        .cnmb-input:focus, .cnmb-select:focus, .cnmb-textarea:focus { border-color:#38bdf8; }
+
+        /* Form */
+        .cnmb-form-card { max-width:700px; margin:0 auto; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; }
+        .cnmb-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        @media(max-width:640px) { .cnmb-grid-2 { grid-template-columns:1fr; } }
+        .cnmb-field { margin-bottom:14px; }
+        .cnmb-label { display:block; font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:6px; }
+        .cnmb-dropzone { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:12px; border:2px dashed rgba(255,255,255,0.2); border-radius:10px; cursor:pointer; color:#cbd5e1; background:rgba(0,0,0,0.2); font-size:13px; font-weight:600; }
+        .cnmb-dropzone:hover { border-color:#38bdf8; color:#38bdf8; }
+        .cnmb-prev-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+        .cnmb-prev-item { position:relative; width:72px; height:72px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); }
+        .cnmb-prev-item img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cnmb-del-img { position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; background:rgba(239,68,68,0.9); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; }
+        .cnmb-submit-btn { width:100%; padding:13px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:14px; cursor:pointer; }
+
+        /* Table */
+        .cnmb-table-wrap { overflow-x:auto; border:1px solid rgba(255,255,255,0.08); border-radius:12px; background:#070b14; }
+        .cnmb-table { width:100%; min-width:1200px; border-collapse:collapse; font-size:12.5px; }
+        .cnmb-table th { background:#0f172a; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; padding:11px 10px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); white-space:nowrap; }
+        .cnmb-table td { padding:10px; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:middle; color:#e2e8f0; }
+        .cnmb-table tbody tr:hover { background:rgba(56,189,248,0.06); }
+        .cnmb-badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+        .cnmb-b-warn { background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); }
+        .cnmb-b-info { background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); }
+        .cnmb-b-ok { background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); }
+        .cnmb-b-fail { background:rgba(244,63,94,0.16); color:#fda4af; border:1px solid rgba(244,63,94,0.35); }
+        .cnmb-b-muted { background:rgba(148,163,184,0.12); color:#94a3b8; border:1px solid rgba(148,163,184,0.25); }
+        .cnmb-thumb-mini { width:38px; height:38px; border-radius:6px; object-fit:cover; border:1px solid rgba(255,255,255,0.2); cursor:pointer; }
+        .cnmb-map-btn { display:inline-block; padding:4px 9px; border-radius:6px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; text-decoration:none; font-size:11px; font-weight:bold; white-space:nowrap; }
+        .cnmb-edit-btn { padding:5px 10px; border-radius:6px; border:none; background:#f59e0b; color:#0f172a; font-weight:800; font-size:11px; cursor:pointer; }
+
+        .cnmb-overlay-modal { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.85); backdrop-filter:blur(6px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
+        .cnmb-overlay-modal.open { display:flex; }
+        .cnmb-modal-box { width:100%; max-width:560px; max-height:90vh; background:#0f172a; border:1px solid rgba(56,189,248,0.35); border-radius:14px; display:flex; flex-direction:column; overflow:hidden; }
+        .cnmb-spinner { border:4px solid rgba(255,255,255,0.12); border-top:4px solid #38bdf8; border-radius:50%; width:38px; height:38px; animation:cnmb-spin 1s linear infinite; margin:0 auto 12px; }
+        @keyframes cnmb-spin { 100% { transform:rotate(360deg); } }
+    `;
+
+    const state = {
+        activeTab: 'track',
+        records: [],
+        employees: [],
+        newFiles: [],
+        editExistingImgs: [],
+        editNewFiles: [],
+        filters: { q: '', shop: 'ALL', staff: 'ALL', progress: 'ALL', contact: 'ALL', result: 'ALL' }
+    };
+
+    const compressImageToBlob = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+                const maxDim = 1400;
+                let w = img.width, h = img.height;
+                if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                canvas.toBlob(b => b ? resolve(b) : reject(new Error('Lỗi nén ảnh')), 'image/jpeg', 0.8);
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    const callAPI = async (payload) => {
+        const auth = getBossContext();
+        const res = await fetch(COMBO_API_URL, {
+            method: 'POST',
+            body: JSON.stringify(Object.assign({ actorUser: auth.actorUser, sheetId: auth.sheetId || '' }, payload))
+        });
+        const text = await res.text();
+        if (text && text.trim().startsWith('<')) throw new Error('API GAS chưa cấp quyền Anyone!');
+        return JSON.parse(text);
+    };
+
+    const showLoading = (msg) => {
+        document.getElementById('cnm-b-load-txt').innerText = msg || 'Đang xử lý...';
+        document.getElementById('cnm-b-loading').style.display = 'flex';
+    };
+    const hideLoading = () => {
+        document.getElementById('cnm-b-loading').style.display = 'none';
+    };
+
+    const uploadImagesForBoss = async (filesArr, ownerName, shopCode) => {
+        if (!filesArr || filesArr.length === 0) return [];
+        const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+        if (!gds) throw new Error('Không tìm thấy GOOGLE_DRIVE_SERVICE để upload ảnh!');
+
+        const auth = getBossContext();
+        const safeOwner = String(ownerName || 'Khach').replace(/[\/\\:*?"<>|]/g, '-').trim();
+        const uploadedList = [];
+
+        if (typeof gds.uploadFile === 'function') {
+            // Môi trường Netlify Boss
+            for (let i = 0; i < filesArr.length; i++) {
+                showLoading(`🚀 Đang tải ảnh lên Google Drive (${i + 1}/${filesArr.length})...`);
+                const blob = await compressImageToBlob(filesArr[i]);
+                const fileName = `${shopCode || auth.kho || 'Kho'} - ${safeOwner} - ${Date.now()}_${i + 1}.jpg`;
+                const up = await gds.uploadFile(blob, 'Combo nhà mới', fileName);
+                uploadedList.push({ id: up.id, name: up.name, url: up.webViewLink });
+            }
+        } else if (typeof gds.uploadFileToFolder === 'function') {
+            // Môi trường App Chuyên Gia
+            if (!auth.idFolder) throw new Error('Tài khoản chưa có ID Folder Drive!');
+            const rootComboId = await gds.findOrCreateFolder('Combo nhà mới', auth.idFolder);
+            const prefix = `${shopCode || auth.kho || 'Kho'} - ${auth.actorUser} - ${safeOwner} - `;
+            let idx = await gds.getMaxFileIndexByPrefix(rootComboId, prefix);
+            for (let i = 0; i < filesArr.length; i++) {
+                idx++;
+                showLoading(`🚀 Đang tải ảnh lên Google Drive (${i + 1}/${filesArr.length})...`);
+                const blob = await compressImageToBlob(filesArr[i]);
+                const up = await gds.uploadFileToFolder(blob, rootComboId, `${prefix}${idx}`);
+                uploadedList.push({ id: up.id, name: up.name, url: up.url });
+            }
+        }
+        return uploadedList;
+    };
+
+    const getShopOptions = () => {
+        const auth = getBossContext();
+        const shops = new Set();
+        if (auth.kho) shops.add(String(auth.kho).trim());
+        if (auth.localCfg) {
+            for (let i = 1; i <= 5; i++) {
+                const c = String(auth.localCfg[`shopCode${i}`] || auth.localCfg[`makho${i}`] || '').trim();
+                if (c) shops.add(c);
+            }
+        }
+        state.employees.forEach(e => { if (e.s) shops.add(String(e.s).trim()); });
+        state.records.forEach(r => { if (r.shop) shops.add(String(r.shop).trim()); });
+        return Array.from(shops).filter(Boolean);
+    };
+
+    const renderNewFormPreviews = () => {
+        const box = document.getElementById('cnm-b-prev');
+        if (!box) return;
+        box.innerHTML = '';
+        state.newFiles.forEach((f, idx) => {
+            const url = URL.createObjectURL(f);
+            const div = document.createElement('div');
+            div.className = 'cnmb-prev-item';
+            div.innerHTML = `<img src="${url}"><button type="button" class="cnmb-del-img">✕</button>`;
+            div.querySelector('.cnmb-del-img').onclick = () => {
+                state.newFiles.splice(idx, 1);
+                renderNewFormPreviews();
+            };
+            box.appendChild(div);
+        });
+    };
+
+    const renderFormTab = () => {
+        const body = document.getElementById('cnm-b-body');
+        const shops = getShopOptions();
+        const shopFieldHtml = shops.length > 1
+            ? `<select id="cnmb-f-shop" class="cnmb-select">${shops.map(s => `<option value="${escapeHtml(s)}">Kho ${escapeHtml(s)}</option>`).join('')}</select>`
+            : `<input type="text" id="cnmb-f-shop" class="cnmb-input" value="${escapeHtml(shops[0] || '')}" placeholder="Nhập mã kho siêu thị...">`;
+
+        body.innerHTML = `
+            <div class="cnmb-form-card">
+                <div style="font-size:15px; font-weight:800; color:#FFD700; margin-bottom:14px;">🏠 CẬP NHẬT THÔNG TIN NHÀ MỚI</div>
+                <div class="cnmb-grid-2">
+                    <div class="cnmb-field">
+                        <label class="cnmb-label">Siêu thị (Mã kho)</label>
+                        ${shopFieldHtml}
+                    </div>
+                    <div class="cnmb-field">
+                        <label class="cnmb-label">Tiến độ thi công</label>
+                        <select id="cnmb-f-prog" class="cnmb-select">
+                            <option value="Đang thi công">Đang thi công</option>
+                            <option value="Sắp hoàn tất">Sắp hoàn tất</option>
+                            <option value="Hoàn tất">Hoàn tất</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="cnmb-field">
+                    <label class="cnmb-label">Địa chỉ *</label>
+                    <input type="text" id="cnmb-f-addr" class="cnmb-input" placeholder="Nhập địa chỉ nhà khách hàng...">
+                </div>
+                <div class="cnmb-grid-2">
+                    <div class="cnmb-field">
+                        <label class="cnmb-label">Chủ nhà *</label>
+                        <input type="text" id="cnmb-f-owner" class="cnmb-input" placeholder="Nhập họ tên chủ nhà...">
+                    </div>
+                    <div class="cnmb-field">
+                        <label class="cnmb-label">Số điện thoại *</label>
+                        <input type="tel" id="cnmb-f-phone" class="cnmb-input" placeholder="VD: 0912345678">
+                    </div>
+                </div>
+                <div class="cnmb-field">
+                    <label class="cnmb-label">Link ghim Google map</label>
+                    <input type="url" id="cnmb-f-map" class="cnmb-input" placeholder="Dán link ghim vị trí Google Maps...">
+                </div>
+                <div class="cnmb-field">
+                    <label class="cnmb-label">Ghi chú</label>
+                    <textarea id="cnmb-f-note" rows="3" class="cnmb-textarea" placeholder="Ví dụ: Khách có nhu cầu mua bếp gas, tivi, tủ lạnh, ..."></textarea>
+                </div>
+                <div class="cnmb-field">
+                    <label class="cnmb-label">Hình ảnh nhà</label>
+                    <label class="cnmb-dropzone" for="cnmb-f-img">📸 Chọn tệp ảnh đính kèm</label>
+                    <input type="file" id="cnmb-f-img" accept="image/*" multiple style="display:none;">
+                    <div class="cnmb-prev-grid" id="cnm-b-prev"></div>
+                </div>
+                <button type="button" id="cnmb-f-submit" class="cnmb-submit-btn">💾 LƯU THÔNG TIN NHÀ MỚI</button>
+            </div>
+        `;
+
+        document.getElementById('cnmb-f-img').onchange = (e) => {
+            const added = Array.from(e.target.files || []);
+            if (added.length) { state.newFiles = state.newFiles.concat(added); renderNewFormPreviews(); }
+            e.target.value = '';
+        };
+        renderNewFormPreviews();
+
+        document.getElementById('cnmb-f-submit').onclick = async () => {
+            const shop = document.getElementById('cnmb-f-shop').value.trim();
+            const address = document.getElementById('cnmb-f-addr').value.trim();
+            const owner = document.getElementById('cnmb-f-owner').value.trim();
+            const phone = document.getElementById('cnmb-f-phone').value.trim();
+            const progress = document.getElementById('cnmb-f-prog').value;
+            const mapLink = document.getElementById('cnmb-f-map').value.trim();
+            const note = document.getElementById('cnmb-f-note').value.trim();
+
+            if (!address || !owner || !phone) return alert('⚠️ Vui lòng nhập Địa chỉ, Chủ nhà và Số điện thoại!');
+
+            const auth = getBossContext();
+            try {
+                const imgs = state.newFiles.length > 0 ? await uploadImagesForBoss(state.newFiles, owner, shop) : [];
+                showLoading('💾 Đang lưu thông tin vào Google Sheet...');
+                const res = await callAPI({
+                    action: 'add_record',
+                    shop, address, owner, phone, progress, note, mapLink,
+                    staffName: auth.displayName,
+                    images: imgs
+                });
+                hideLoading();
+                if (res.status !== 'success') throw new Error(res.msg || 'Lỗi lưu dữ liệu');
+                state.newFiles = [];
+                state.activeTab = 'track';
+                switchTabUI();
+            } catch (err) {
+                hideLoading();
+                alert('❌ ' + (err?.message || err));
+            }
+        };
+    };
+
+    const openImageViewer = (imgUrl, imgId, title) => {
+        const modal = document.getElementById('cnm-b-img-modal');
+        const src = imgId ? `https://drive.google.com/thumbnail?id=${escapeHtml(imgId)}&sz=w1400` : escapeHtml(imgUrl);
+        document.getElementById('cnm-b-img-stage').innerHTML = `
+            <img src="${src}" style="max-width:92vw; max-height:78vh; border-radius:10px; object-fit:contain;">
+            <div style="margin-top:10px; text-align:center;">
+                <div style="font-size:13px; color:#e2e8f0; margin-bottom:4px;">${escapeHtml(title)}</div>
+                <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-size:12px; font-weight:bold;">🔗 Mở ảnh gốc trên Drive</a>
+            </div>
+        `;
+        modal.classList.add('open');
+    };
+
+    const renderEditModalPreviews = () => {
+        const box = document.getElementById('cnmb-e-prev');
+        if (!box) return;
+        box.innerHTML = '';
+
+        state.editExistingImgs.forEach((im, idx) => {
+            const div = document.createElement('div');
+            div.className = 'cnmb-prev-item';
+            div.innerHTML = `<img src="https://drive.google.com/thumbnail?id=${escapeHtml(im.id)}&sz=w300"><button type="button" class="cnmb-del-img">✕</button>`;
+            div.querySelector('.cnmb-del-img').onclick = () => { state.editExistingImgs.splice(idx, 1); renderEditModalPreviews(); };
+            box.appendChild(div);
+        });
+        state.editNewFiles.forEach((f, idx) => {
+            const url = URL.createObjectURL(f);
+            const div = document.createElement('div');
+            div.className = 'cnmb-prev-item';
+            div.style.borderColor = '#38bdf8';
+            div.innerHTML = `<img src="${url}"><button type="button" class="cnmb-del-img">✕</button>`;
+            div.querySelector('.cnmb-del-img').onclick = () => { state.editNewFiles.splice(idx, 1); renderEditModalPreviews(); };
+            box.appendChild(div);
+        });
+    };
+
+    const openEditModal = (rec) => {
+        state.editExistingImgs = Array.isArray(rec.images) ? rec.images.slice() : [];
+        state.editNewFiles = [];
+
+        const modal = document.getElementById('cnm-b-edit-modal');
+        modal.innerHTML = `
+            <div class="cnmb-modal-box">
+                <div style="padding:14px 18px; background:#0b1120; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
+                    <b style="color:#38bdf8; font-size:15px;">✏️ CẬP NHẬT THÔNG TIN</b>
+                    <button type="button" id="cnmb-e-close" class="cnmb-close">✕</button>
+                </div>
+                <div style="padding:16px 18px; overflow-y:auto; flex:1;">
+                    <div class="cnmb-grid-2">
+                        <div class="cnmb-field"><label class="cnmb-label">Siêu thị</label><input type="text" id="cnmb-e-shop" class="cnmb-input" value="${escapeHtml(rec.shop)}"></div>
+                        <div class="cnmb-field"><label class="cnmb-label">Tên nhân viên</label><input type="text" id="cnmb-e-staff" class="cnmb-input" value="${escapeHtml(rec.staffName)}"></div>
+                    </div>
+                    <div class="cnmb-field"><label class="cnmb-label">Địa chỉ</label><input type="text" id="cnmb-e-addr" class="cnmb-input" value="${escapeHtml(rec.address)}"></div>
+                    <div class="cnmb-grid-2">
+                        <div class="cnmb-field"><label class="cnmb-label">Chủ nhà</label><input type="text" id="cnmb-e-owner" class="cnmb-input" value="${escapeHtml(rec.owner)}"></div>
+                        <div class="cnmb-field"><label class="cnmb-label">Số điện thoại</label><input type="tel" id="cnmb-e-phone" class="cnmb-input" value="${escapeHtml(rec.phone)}"></div>
+                    </div>
+                    <div class="cnmb-grid-2">
+                        <div class="cnmb-field">
+                            <label class="cnmb-label">Tiến độ thi công</label>
+                            <select id="cnmb-e-prog" class="cnmb-select">
+                                <option value="Đang thi công" ${rec.progress === 'Đang thi công' ? 'selected' : ''}>Đang thi công</option>
+                                <option value="Sắp hoàn tất" ${rec.progress === 'Sắp hoàn tất' ? 'selected' : ''}>Sắp hoàn tất</option>
+                                <option value="Hoàn tất" ${rec.progress === 'Hoàn tất' ? 'selected' : ''}>Hoàn tất</option>
+                            </select>
+                        </div>
+                        <div class="cnmb-field">
+                            <label class="cnmb-label">Trạng thái liên hệ</label>
+                            <select id="cnmb-e-contact" class="cnmb-select">
+                                <option value="Chưa liên hệ" ${rec.contact === 'Chưa liên hệ' ? 'selected' : ''}>Chưa liên hệ</option>
+                                <option value="Đã liên hệ" ${rec.contact === 'Đã liên hệ' ? 'selected' : ''}>Đã liên hệ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="cnmb-grid-2">
+                        <div class="cnmb-field">
+                            <label class="cnmb-label">Thành công / Không</label>
+                            <select id="cnmb-e-result" class="cnmb-select">
+                                <option value="" ${!rec.result ? 'selected' : ''}>-- Chưa chốt --</option>
+                                <option value="Thành công" ${rec.result === 'Thành công' ? 'selected' : ''}>Thành công</option>
+                                <option value="Không thành công" ${rec.result === 'Không thành công' ? 'selected' : ''}>Không thành công</option>
+                            </select>
+                        </div>
+                        <div class="cnmb-field"><label class="cnmb-label">Link ghim Google map</label><input type="url" id="cnmb-e-map" class="cnmb-input" value="${escapeHtml(rec.mapLink)}"></div>
+                    </div>
+                    <div class="cnmb-field"><label class="cnmb-label">Ghi chú</label><textarea id="cnmb-e-note" rows="2" class="cnmb-textarea">${escapeHtml(rec.note)}</textarea></div>
+                    <div class="cnmb-field">
+                        <label class="cnmb-label">Hình ảnh nhà</label>
+                        <label class="cnmb-dropzone" for="cnmb-e-img" style="padding:8px;">➕ Thêm ảnh mới</label>
+                        <input type="file" id="cnmb-e-img" accept="image/*" multiple style="display:none;">
+                        <div class="cnmb-prev-grid" id="cnmb-e-prev"></div>
+                    </div>
+                </div>
+                <div style="padding:12px 18px; background:#0b1120; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:10px; justify-content:space-between;">
+                    <button type="button" id="cnmb-e-del" style="padding:10px 14px; border-radius:8px; border:none; background:rgba(244,63,94,0.2); color:#fda4af; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
+                    <button type="button" id="cnmb-e-save" style="flex:1; padding:10px; border-radius:8px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
+                </div>
+            </div>
+        `;
+
+        renderEditModalPreviews();
+        document.getElementById('cnmb-e-close').onclick = () => modal.classList.remove('open');
+        document.getElementById('cnmb-e-img').onchange = (e) => {
+            const added = Array.from(e.target.files || []);
+            if (added.length) { state.editNewFiles = state.editNewFiles.concat(added); renderEditModalPreviews(); }
+            e.target.value = '';
+        };
+
+        document.getElementById('cnmb-e-save').onclick = async () => {
+            const shop = document.getElementById('cnmb-e-shop').value.trim();
+            const owner = document.getElementById('cnmb-e-owner').value.trim();
+            try {
+                const newlyUploaded = state.editNewFiles.length > 0 ? await uploadImagesForBoss(state.editNewFiles, owner, shop) : [];
+                showLoading('💾 Đang cập nhật Google Sheet...');
+                const res = await callAPI({
+                    action: 'update_record',
+                    id: rec.id,
+                    shop,
+                    staffName: document.getElementById('cnmb-e-staff').value.trim(),
+                    address: document.getElementById('cnmb-e-addr').value.trim(),
+                    owner,
+                    phone: document.getElementById('cnmb-e-phone').value.trim(),
+                    progress: document.getElementById('cnmb-e-prog').value,
+                    contact: document.getElementById('cnmb-e-contact').value,
+                    result: document.getElementById('cnmb-e-result').value,
+                    mapLink: document.getElementById('cnmb-e-map').value.trim(),
+                    note: document.getElementById('cnmb-e-note').value.trim(),
+                    images: state.editExistingImgs.concat(newlyUploaded)
+                });
+                hideLoading();
+                if (res.status !== 'success') throw new Error(res.msg);
+                modal.classList.remove('open');
+                loadTrackTab();
+            } catch (err) {
+                hideLoading();
+                alert('❌ ' + (err?.message || err));
+            }
+        };
+
+        document.getElementById('cnmb-e-del').onclick = async () => {
+            if (!confirm(`Xác nhận xóa khách hàng "${rec.owner}"?`)) return;
+            showLoading('🗑️ Đang xóa...');
+            try {
+                const res = await callAPI({ action: 'delete_record', id: rec.id });
+                hideLoading();
+                if (res.status !== 'success') throw new Error(res.msg);
+                modal.classList.remove('open');
+                loadTrackTab();
+            } catch (err) {
+                hideLoading();
+                alert('❌ ' + (err?.message || err));
+            }
+        };
+
+        modal.classList.add('open');
+    };
+
+    const getFilteredRecords = () => {
+        const f = state.filters;
+        const q = f.q.trim().toLowerCase();
+        return state.records.filter(r => {
+            if (f.shop !== 'ALL' && String(r.shop || '').trim() !== f.shop) return false;
+            if (f.staff !== 'ALL' && String(r.staffName || '').trim() !== f.staff) return false;
+            if (f.progress !== 'ALL' && r.progress !== f.progress) return false;
+            if (f.contact !== 'ALL' && r.contact !== f.contact) return false;
+            if (f.result === 'NONE' && r.result !== '') return false;
+            if (f.result !== 'ALL' && f.result !== 'NONE' && r.result !== f.result) return false;
+            if (q) {
+                const hay = `${r.address} ${r.owner} ${r.phone} ${r.note} ${r.staffName}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    };
+
+    const renderTrackContent = () => {
+        const filtered = getFilteredRecords();
+        const f = state.filters;
+
+        // Thống kê Dashboard tổng quan
+        const total = filtered.length;
+        const dangTC = filtered.filter(r => r.progress === 'Đang thi công').length;
+        const sapHT = filtered.filter(r => r.progress === 'Sắp hoàn tất').length;
+        const hoanTat = filtered.filter(r => r.progress === 'Hoàn tất').length;
+        const daLH = filtered.filter(r => r.contact === 'Đã liên hệ').length;
+        const thanhCong = filtered.filter(r => r.result === 'Thành công').length;
+        const khongTC = filtered.filter(r => r.result === 'Không thành công').length;
+        const contactPct = total > 0 ? Math.round((daLH / total) * 100) : 0;
+        const winPct = total > 0 ? Math.round((thanhCong / total) * 100) : 0;
+
+        document.getElementById('cnmb-dash').innerHTML = `
+            <div class="cnmb-kpi-grid">
+                <div class="cnmb-kpi blue">
+                    <div class="cnmb-kpi-lbl">🏠 Tổng nhà mới</div>
+                    <div class="cnmb-kpi-val" style="color:#38bdf8;">${total}</div>
+                    <div class="cnmb-kpi-sub">Đang hiển thị theo bộ lọc</div>
+                </div>
+                <div class="cnmb-kpi amber">
+                    <div class="cnmb-kpi-lbl">🏗️ Tiến độ thi công</div>
+                    <div class="cnmb-kpi-val" style="color:#fbbf24;">${hoanTat} <span style="font-size:14px; color:#94a3b8;">Hoàn tất</span></div>
+                    <div class="cnmb-kpi-sub">Đang TC: <b>${dangTC}</b> • Sắp HT: <b>${sapHT}</b></div>
+                </div>
+                <div class="cnmb-kpi purple">
+                    <div class="cnmb-kpi-lbl">📞 Đã liên hệ</div>
+                    <div class="cnmb-kpi-val" style="color:#c084fc;">${daLH}/${total} <span style="font-size:14px;">(${contactPct}%)</span></div>
+                    <div class="cnmb-kpi-sub">Chưa liên hệ: <b>${total - daLH}</b></div>
+                </div>
+                <div class="cnmb-kpi emerald">
+                    <div class="cnmb-kpi-lbl">🏆 Chốt thành công</div>
+                    <div class="cnmb-kpi-val" style="color:#34d399;">${thanhCong} <span style="font-size:14px;">(${winPct}%)</span></div>
+                    <div class="cnmb-kpi-sub">Không TC: <b>${khongTC}</b> • Chờ: <b>${total - thanhCong - khongTC}</b></div>
+                </div>
+            </div>
+        `;
+
+        const badgeProg = (p) => {
+            if (p === 'Hoàn tất') return `<span class="cnmb-badge cnmb-b-ok">Hoàn tất</span>`;
+            if (p === 'Sắp hoàn tất') return `<span class="cnmb-badge cnmb-b-info">Sắp hoàn tất</span>`;
+            return `<span class="cnmb-badge cnmb-b-warn">Đang thi công</span>`;
+        };
+        const badgeContact = (c) => c === 'Đã liên hệ'
+            ? `<span class="cnmb-badge cnmb-b-ok">Đã liên hệ</span>`
+            : `<span class="cnmb-badge cnmb-b-muted">Chưa liên hệ</span>`;
+        const badgeResult = (r) => {
+            if (r === 'Thành công') return `<span class="cnmb-badge cnmb-b-ok">Thành công</span>`;
+            if (r === 'Không thành công') return `<span class="cnmb-badge cnmb-b-fail">Không thành công</span>`;
+            return `<span class="cnmb-badge cnmb-b-muted">Chưa chốt</span>`;
+        };
+
+        const rowsHtml = filtered.length === 0
+            ? `<tr><td colspan="12" style="text-align:center; padding:35px; color:#64748b;">Không có dữ liệu phù hợp với bộ lọc.</td></tr>`
+            : filtered.map(r => {
+                const imgsHtml = (r.images && r.images.length > 0)
+                    ? `<div style="display:flex; gap:4px; flex-wrap:wrap;">${r.images.map(im => `<img class="cnmb-thumb-mini" src="https://drive.google.com/thumbnail?id=${escapeHtml(im.id)}&sz=w200" data-url="${escapeHtml(im.url)}" data-id="${escapeHtml(im.id)}" data-name="${escapeHtml(im.name)}">`).join('')}</div>`
+                    : `<span style="color:#475569;">-</span>`;
+                const mapHtml = r.mapLink
+                    ? `<a class="cnmb-map-btn" href="${escapeHtml(r.mapLink)}" target="_blank" rel="noopener noreferrer">🗺️ Map</a>`
+                    : `<span style="color:#475569;">-</span>`;
+
+                return `
+                    <tr>
+                        <td><b>${escapeHtml(r.shop || '-')}</b></td>
+                        <td style="min-width:160px;">${escapeHtml(r.address)}</td>
+                        <td><b>${escapeHtml(r.owner)}</b></td>
+                        <td><a href="tel:${escapeHtml(r.phone)}" style="color:#38bdf8; text-decoration:none; font-weight:bold;">${escapeHtml(r.phone)}</a></td>
+                        <td>${badgeProg(r.progress)}</td>
+                        <td>${escapeHtml(r.staffName)}</td>
+                        <td>${badgeContact(r.contact)}</td>
+                        <td>${badgeResult(r.result)}</td>
+                        <td style="min-width:160px; color:#cbd5e1;">${escapeHtml(r.note || '-')}</td>
+                        <td>${imgsHtml}</td>
+                        <td>${mapHtml}</td>
+                        <td><button type="button" class="cnmb-edit-btn" data-id="${escapeHtml(r.id)}">✏️ Sửa</button></td>
+                    </tr>
+                `;
+            }).join('');
+
+        const tbody = document.getElementById('cnmb-tbody');
+        if (tbody) {
+            tbody.innerHTML = rowsHtml;
+            tbody.querySelectorAll('.cnmb-edit-btn').forEach(btn => {
+                btn.onclick = () => {
+                    const rec = state.records.find(x => x.id === btn.getAttribute('data-id'));
+                    if (rec) openEditModal(rec);
+                };
+            });
+            tbody.querySelectorAll('.cnmb-thumb-mini').forEach(img => {
+                img.onclick = () => openImageViewer(img.getAttribute('data-url'), img.getAttribute('data-id'), img.getAttribute('data-name'));
+            });
+        }
+    };
+
+    const loadTrackTab = async () => {
+        const body = document.getElementById('cnm-b-body');
+        body.innerHTML = `<div style="text-align:center; padding:45px;"><div class="cnmb-spinner"></div><div style="color:#94a3b8; font-size:13px;">Đang tải dữ liệu Combo nhà mới...</div></div>`;
+
+        try {
+            const json = await callAPI({ action: 'get_list' });
+            if (json.status !== 'success') throw new Error(json.msg || 'Lỗi tải dữ liệu');
+
+            state.records = Array.isArray(json.records) ? json.records : [];
+            state.employees = Array.isArray(json.employees) ? json.employees : [];
+
+            const shopsSet = new Set(getShopOptions());
+            const staffSet = new Set();
+            state.records.forEach(r => {
+                if (r.shop) shopsSet.add(String(r.shop).trim());
+                if (r.staffName) staffSet.add(String(r.staffName).trim());
+            });
+
+            body.innerHTML = `
+                <div id="cnmb-dash"></div>
+                <div class="cnmb-filter-bar">
+                    <input type="text" id="cnmb-fq" class="cnmb-input" placeholder="🔍 Tìm địa chỉ, chủ nhà, SĐT..." value="${escapeHtml(state.filters.q)}">
+                    <select id="cnmb-fshop" class="cnmb-select">
+                        <option value="ALL">🏪 Tất cả Siêu thị</option>
+                        ${Array.from(shopsSet).map(s => `<option value="${escapeHtml(s)}">Kho ${escapeHtml(s)}</option>`).join('')}
+                    </select>
+                    <select id="cnmb-fstaff" class="cnmb-select">
+                        <option value="ALL">👤 Tất cả Nhân viên</option>
+                        ${Array.from(staffSet).map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('')}
+                    </select>
+                    <select id="cnmb-fprog" class="cnmb-select">
+                        <option value="ALL">🏗️ Tất cả Tiến độ</option>
+                        <option value="Đang thi công">Đang thi công</option>
+                        <option value="Sắp hoàn tất">Sắp hoàn tất</option>
+                        <option value="Hoàn tất">Hoàn tất</option>
+                    </select>
+                    <select id="cnmb-fcontact" class="cnmb-select">
+                        <option value="ALL">📞 Tất cả Liên hệ</option>
+                        <option value="Đã liên hệ">Đã liên hệ</option>
+                        <option value="Chưa liên hệ">Chưa liên hệ</option>
+                    </select>
+                    <select id="cnmb-fresult" class="cnmb-select">
+                        <option value="ALL">🎯 Tất cả Kết quả</option>
+                        <option value="Thành công">Thành công</option>
+                        <option value="Không thành công">Không thành công</option>
+                        <option value="NONE">Chưa chốt</option>
+                    </select>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" id="cnmb-freset" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(244,63,94,0.35); background:rgba(244,63,94,0.12); color:#fda4af; font-size:11px; font-weight:bold; cursor:pointer;">✕ Xóa lọc</button>
+                        <button type="button" id="cnmb-refresh" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#38bdf8; font-size:11px; font-weight:bold; cursor:pointer;">🔄 Tải lại</button>
+                    </div>
+                </div>
+                <div class="cnmb-table-wrap">
+                    <table class="cnmb-table">
+                        <thead>
+                            <tr>
+                                <th>Siêu thị</th>
+                                <th>Địa chỉ</th>
+                                <th>Chủ nhà</th>
+                                <th>Số điện thoại</th>
+                                <th>Tiến độ thi công</th>
+                                <th>Tên nhân viên</th>
+                                <th>Trạng thái liên hệ</th>
+                                <th>Thành công/Không</th>
+                                <th>Ghi chú</th>
+                                <th>Hình ảnh nhà</th>
+                                <th>Google map</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cnmb-tbody"></tbody>
+                    </table>
+                </div>
+            `;
+
+            document.getElementById('cnmb-fshop').value = state.filters.shop;
+            document.getElementById('cnmb-fstaff').value = state.filters.staff;
+            document.getElementById('cnmb-fprog').value = state.filters.progress;
+            document.getElementById('cnmb-fcontact').value = state.filters.contact;
+            document.getElementById('cnmb-fresult').value = state.filters.result;
+
+            document.getElementById('cnmb-fq').oninput = (e) => { state.filters.q = e.target.value; renderTrackContent(); };
+            document.getElementById('cnmb-fshop').onchange = (e) => { state.filters.shop = e.target.value; renderTrackContent(); };
+            document.getElementById('cnmb-fstaff').onchange = (e) => { state.filters.staff = e.target.value; renderTrackContent(); };
+            document.getElementById('cnmb-fprog').onchange = (e) => { state.filters.progress = e.target.value; renderTrackContent(); };
+            document.getElementById('cnmb-fcontact').onchange = (e) => { state.filters.contact = e.target.value; renderTrackContent(); };
+            document.getElementById('cnmb-fresult').onchange = (e) => { state.filters.result = e.target.value; renderTrackContent(); };
+            document.getElementById('cnmb-refresh').onclick = loadTrackTab;
+            document.getElementById('cnmb-freset').onclick = () => {
+                state.filters = { q: '', shop: 'ALL', staff: 'ALL', progress: 'ALL', contact: 'ALL', result: 'ALL' };
+                document.getElementById('cnmb-fq').value = '';
+                document.getElementById('cnmb-fshop').value = 'ALL';
+                document.getElementById('cnmb-fstaff').value = 'ALL';
+                document.getElementById('cnmb-fprog').value = 'ALL';
+                document.getElementById('cnmb-fcontact').value = 'ALL';
+                document.getElementById('cnmb-fresult').value = 'ALL';
+                renderTrackContent();
+            };
+
+            renderTrackContent();
+        } catch (err) {
+            body.innerHTML = `<div style="color:#ef4444; text-align:center; padding:30px;">❌ ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    const switchTabUI = () => {
+        document.getElementById('cnm-b-tab-form').classList.toggle('active', state.activeTab === 'form');
+        document.getElementById('cnm-b-tab-track').classList.toggle('active', state.activeTab === 'track');
+        if (state.activeTab === 'form') renderFormTab();
+        else loadTrackTab();
+    };
+
+    const openApp = () => {
+        if (!COMBO_API_URL || COMBO_API_URL.includes('THAY_LINK_WEB_APP')) {
+            return showAlert('Chưa cấu hình API', 'Vui lòng dán link Web App GAS Combo nhà mới vào biến COMBO_API_URL!');
+        }
+        const auth = getBossContext();
+        if (!auth) return showAlert('Thông báo', 'Chỉ dành cho tài khoản Quản lý (Boss)!');
+
+        let wrapper = document.getElementById('cnm-boss-wrapper');
+        if (!wrapper) {
+            wrapper = document.createElement('div');
+            wrapper.id = 'cnm-boss-wrapper';
+            wrapper.innerHTML = `
+                <div id="cnm-b-loading" class="cnmb-overlay-modal" style="z-index:2147483659;"><div style="text-align:center;"><div class="cnmb-spinner"></div><div id="cnm-b-load-txt" style="font-weight:bold;">Đang xử lý...</div></div></div>
+                <div id="cnm-b-edit-modal" class="cnmb-overlay-modal"></div>
+                <div id="cnm-b-img-modal" class="cnmb-overlay-modal" style="z-index:2147483658;"><button type="button" id="cnm-b-img-close" class="cnmb-close" style="position:fixed;top:16px;right:20px;width:40px;height:40px;">✕</button><div id="cnm-b-img-stage"></div></div>
+                <div class="cnmb-shell">
+                    <div class="cnmb-header">
+                        <div class="cnmb-title">🏡 COMBO NHÀ MỚI (QUẢN LÝ)</div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span id="cnm-b-user" style="font-size:13px; color:#94a3b8; font-weight:600;"></span>
+                            <button type="button" id="cnm-b-close" class="cnmb-close">✕</button>
+                        </div>
+                    </div>
+                    <div class="cnmb-tabs">
+                        <button type="button" id="cnm-b-tab-form" class="cnmb-tab">📝 Cập nhật nhà mới</button>
+                        <button type="button" id="cnm-b-tab-track" class="cnmb-tab active">📊 Theo dõi</button>
+                    </div>
+                    <div class="cnmb-body" id="cnm-b-body"></div>
+                </div>
+            `;
+            document.body.appendChild(wrapper);
+
+            document.getElementById('cnm-b-close').onclick = () => wrapper.classList.remove('open');
+            document.getElementById('cnm-b-img-close').onclick = () => document.getElementById('cnm-b-img-modal').classList.remove('open');
+            document.getElementById('cnm-b-tab-form').onclick = () => { state.activeTab = 'form'; switchTabUI(); };
+            document.getElementById('cnm-b-tab-track').onclick = () => { state.activeTab = 'track'; switchTabUI(); };
+        }
+
+        document.getElementById('cnm-b-user').innerText = `👤 ${auth.displayName}`;
+        state.activeTab = 'track';
+        switchTabUI();
+        wrapper.classList.add('open');
+    };
+
+    return {
+        name: 'Combo nhà mới',
+        bgColor: '#0d9488',
+        icon: `<svg viewBox="0 0 24 24"><path fill="white" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`,
+        css: CSS,
+        action: openApp
+    };
+});
