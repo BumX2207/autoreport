@@ -15,7 +15,7 @@
             if (!isBoss) return null;
             return {
                 actorUser: userData.user,
-                displayName: userData.name || userData.user,
+                displayName: userData.boss || `${userData.user} - ${userData.name || ''}`,
                 sheetId: userData.idSheet || '',
                 idFolder: userData.idFolder || '',
                 kho: userData.kho || '',
@@ -35,7 +35,7 @@
 
         return {
             actorUser: actorUser,
-            displayName: (netlifyAuth && netlifyAuth.fullName) ? netlifyAuth.fullName : actorUser,
+            displayName: actorUser, // Lấy đúng tên từ userBI
             sheetId: localCfg.historySheetId || '',
             idFolder: localCfg.driveFolderId || '',
             kho: localCfg.shopCode1 || localCfg.makho1 || '',
@@ -66,6 +66,10 @@
         .cnmb-brand-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#2563eb,#9d4edd); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(0,242,254,0.35); border:1px solid rgba(0,242,254,0.35); }
         .cnmb-title { font-size:17px; font-weight:800; color:#fff; letter-spacing:0.3px; }
         .cnmb-title span { background:linear-gradient(90deg,#00f2fe,#9d4edd,#f72585); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+        .cnmb-drive-btn { padding:6px 12px; border-radius:10px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:#00f2fe; font-size:11.5px; font-weight:700; cursor:pointer; transition:0.2s; }
+        .cnmb-drive-btn:hover { background:rgba(0,242,254,0.2); }
+        .cnmb-drive-btn.connected { background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.35); color:#10b981; }
         .cnmb-close { width:34px; height:34px; border-radius:10px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; transition:0.2s; }
         .cnmb-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
 
@@ -75,7 +79,6 @@
         .cnmb-tab.active { background:linear-gradient(90deg,rgba(0,242,254,0.16),rgba(157,78,221,0.14)); color:#00f2fe; border-color:rgba(0,242,254,0.45); box-shadow:0 0 16px rgba(0,242,254,0.15); }
         .cnmb-body { flex:1; min-height:0; overflow-y:auto; padding:18px 20px; background:#07090e; }
 
-        /* Dashboard KPI phong cách NextBi Neon */
         .cnmb-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:16px; }
         .cnmb-kpi { background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:16px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:0.2s; }
         .cnmb-kpi.blue:hover { border-color:rgba(0,242,254,0.35); }
@@ -86,12 +89,10 @@
         .cnmb-kpi-lbl { font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px; }
         .cnmb-kpi-sub { font-size:11px; color:#94a3b8; width:100%; padding-top:8px; border-top:1px solid #1b2234; }
 
-        /* Filter Bar */
         .cnmb-filter-bar { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:12px; background:#0f1420; border:1px solid #1b2234; border-radius:14px; margin-bottom:14px; align-items:center; }
         .cnmb-input, .cnmb-select, .cnmb-textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #1b2234; background:#07090e; color:#f1f5f9; font-size:12.5px; outline:none; font-family:inherit; transition:0.2s; }
         .cnmb-input:focus, .cnmb-select:focus, .cnmb-textarea:focus { border-color:#00f2fe; box-shadow:0 0 10px rgba(0,242,254,0.18); }
 
-        /* Form */
         .cnmb-form-card { width:100%; background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:22px; box-shadow:0 12px 35px rgba(0,0,0,0.45); }
         .cnmb-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
         @media(max-width:640px) { .cnmb-grid-2 { grid-template-columns:1fr; } }
@@ -106,7 +107,6 @@
         .cnmb-submit-btn { width:100%; padding:13px; border-radius:12px; border:none; background:linear-gradient(90deg,#00f2fe,#2563eb); color:#07090e; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 0 20px rgba(0,242,254,0.28); transition:0.2s; }
         .cnmb-submit-btn:hover { filter:brightness(1.08); }
 
-        /* Table */
         .cnmb-table-wrap { width:100%; overflow-x:auto; border:1px solid #1b2234; border-radius:14px; background:#0f1420; }
         .cnmb-table { width:100%; min-width:1200px; border-collapse:collapse; font-size:12.5px; }
         .cnmb-table th { background:#0b0e17; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; padding:12px 10px; text-align:left; border-bottom:1px solid #1b2234; white-space:nowrap; }
@@ -128,6 +128,7 @@
         .cnmb-overlay-modal.open { display:flex; }
         .cnmb-modal-box { width:92%; height:90%; background:#0f1420; border:1px solid rgba(0,242,254,0.3); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(0,242,254,0.15); }
         .cnmb-spinner { border:4px solid #1b2234; border-top:4px solid #00f2fe; border-radius:50%; width:38px; height:38px; animation:cnmb-spin 1s linear infinite; margin:0 auto 12px; }
+        .cnmb-btn-spin { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.35); border-top-color:#fff; border-radius:50%; animation:cnmb-spin 0.8s linear infinite; vertical-align:middle; margin-right:6px; }
         @keyframes cnmb-spin { 100% { transform:rotate(360deg); } }
     `;
 
@@ -181,7 +182,49 @@
         document.getElementById('cnm-b-loading').style.display = 'none';
     };
 
-    const uploadImagesForBoss = async (filesArr, ownerName, shopCode) => {
+    const refreshDriveBtn = () => {
+        const btn = document.getElementById('cnm-b-drive-btn');
+        const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+        if (!btn) return;
+        if (!gds) {
+            btn.textContent = '☁️ Chưa kết nối Drive';
+            btn.classList.remove('connected');
+            return;
+        }
+        const c = typeof gds.getCachedAuth === 'function' ? gds.getCachedAuth() : null;
+        const isConnected = typeof gds.hasValidToken === 'function' && gds.hasValidToken();
+        if (isConnected && c?.email) {
+            btn.textContent = `✅ Drive: ${c.email}`;
+            btn.classList.add('connected');
+        } else if (c?.email) {
+            btn.textContent = `☁️ Kết nối lại (${c.email})`;
+            btn.classList.remove('connected');
+        } else {
+            btn.textContent = `☁️ Kết nối Google Drive`;
+            btn.classList.remove('connected');
+        }
+    };
+
+    const connectBossDrive = async () => {
+        const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
+        if (!gds) return false;
+        try {
+            if (typeof gds.connectInteractive === 'function') {
+                await gds.connectInteractive();
+            } else if (typeof gds.ensureToken === 'function') {
+                await gds.ensureToken(true, true);
+                if (typeof gds.ensureDataFolder === 'function') await gds.ensureDataFolder();
+                if (typeof gds.refreshStatusBadges === 'function') gds.refreshStatusBadges();
+            }
+            refreshDriveBtn();
+            return true;
+        } catch (err) {
+            alert('❌ Kết nối Google Drive thất bại: ' + (err?.message || err));
+            return false;
+        }
+    };
+
+    const uploadImagesForBoss = async (filesArr, ownerName, shopCode, onProgress) => {
         if (!filesArr || filesArr.length === 0) return [];
         const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
         if (!gds) throw new Error('Không tìm thấy GOOGLE_DRIVE_SERVICE để upload ảnh!');
@@ -192,7 +235,7 @@
 
         if (typeof gds.uploadFile === 'function') {
             for (let i = 0; i < filesArr.length; i++) {
-                showLoading(`🚀 Đang tải ảnh lên Google Drive (${i + 1}/${filesArr.length})...`);
+                if (typeof onProgress === 'function') onProgress(i + 1, filesArr.length);
                 const blob = await compressImageToBlob(filesArr[i]);
                 const fileName = `${shopCode || auth.kho || 'Kho'} - ${safeOwner} - ${Date.now()}_${i + 1}.jpg`;
                 const up = await gds.uploadFile(blob, 'Combo nhà mới', fileName);
@@ -205,12 +248,13 @@
             let idx = await gds.getMaxFileIndexByPrefix(rootComboId, prefix);
             for (let i = 0; i < filesArr.length; i++) {
                 idx++;
-                showLoading(`🚀 Đang tải ảnh lên Google Drive (${i + 1}/${filesArr.length})...`);
+                if (typeof onProgress === 'function') onProgress(i + 1, filesArr.length);
                 const blob = await compressImageToBlob(filesArr[i]);
                 const up = await gds.uploadFileToFolder(blob, rootComboId, `${prefix}${idx}`);
                 uploadedList.push({ id: up.id, name: up.name, url: up.url });
             }
         }
+        refreshDriveBtn();
         return uploadedList;
     };
 
@@ -322,7 +366,9 @@
 
             const auth = getBossContext();
             try {
-                const imgs = state.newFiles.length > 0 ? await uploadImagesForBoss(state.newFiles, owner, shop) : [];
+                const imgs = state.newFiles.length > 0
+                    ? await uploadImagesForBoss(state.newFiles, owner, shop, (i, tot) => showLoading(`🚀 Đang tải ảnh lên Google Drive (${i}/${tot})...`))
+                    : [];
                 showLoading('💾 Đang lưu thông tin vào Google Sheet...');
                 const res = await callAPI({
                     action: 'add_record',
@@ -437,7 +483,7 @@
                 </div>
                 <div style="padding:12px 18px; background:#0b0e17; border-top:1px solid #1b2234; display:flex; gap:10px; justify-content:space-between;">
                     <button type="button" id="cnmb-e-del" style="padding:10px 14px; border-radius:10px; border:1px solid rgba(247,37,133,0.35); background:rgba(247,37,133,0.14); color:#f72585; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
-                    <button type="button" id="cnmb-e-save" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
+                    <button type="button" id="cnmb-e-save" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;">💾 Lưu cập nhật</button>
                 </div>
             </div>
         `;
@@ -451,11 +497,24 @@
         };
 
         document.getElementById('cnmb-e-save').onclick = async () => {
+            const saveBtn = document.getElementById('cnmb-e-save');
+            const delBtn = document.getElementById('cnmb-e-del');
+            const origHtml = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            if (delBtn) delBtn.disabled = true;
+            saveBtn.style.opacity = '0.8';
+            saveBtn.innerHTML = `<span class="cnmb-btn-spin"></span> Đang cập nhật...`;
+
             const shop = document.getElementById('cnmb-e-shop').value.trim();
             const owner = document.getElementById('cnmb-e-owner').value.trim();
             try {
-                const newlyUploaded = state.editNewFiles.length > 0 ? await uploadImagesForBoss(state.editNewFiles, owner, shop) : [];
-                showLoading('💾 Đang cập nhật Google Sheet...');
+                let newlyUploaded = [];
+                if (state.editNewFiles.length > 0) {
+                    newlyUploaded = await uploadImagesForBoss(state.editNewFiles, owner, shop, (i, tot) => {
+                        saveBtn.innerHTML = `<span class="cnmb-btn-spin"></span> Đang tải ảnh (${i}/${tot})...`;
+                    });
+                    saveBtn.innerHTML = `<span class="cnmb-btn-spin"></span> Đang cập nhật...`;
+                }
                 const res = await callAPI({
                     action: 'update_record',
                     id: rec.id,
@@ -471,28 +530,38 @@
                     note: document.getElementById('cnmb-e-note').value.trim(),
                     images: state.editExistingImgs.concat(newlyUploaded)
                 });
-                hideLoading();
                 if (res.status !== 'success') throw new Error(res.msg);
                 modal.classList.remove('open');
+                if (typeof window.showToast === 'function') window.showToast('✅ Đã cập nhật thành công!', 2500);
                 loadTrackTab();
             } catch (err) {
-                hideLoading();
                 alert('❌ ' + (err?.message || err));
+            } finally {
+                saveBtn.disabled = false;
+                if (delBtn) delBtn.disabled = false;
+                saveBtn.style.opacity = '1';
+                saveBtn.innerHTML = origHtml;
             }
         };
 
         document.getElementById('cnmb-e-del').onclick = async () => {
             if (!confirm(`Xác nhận xóa khách hàng "${rec.owner}"?`)) return;
-            showLoading('🗑️ Đang xóa...');
+            const delBtn = document.getElementById('cnmb-e-del');
+            const saveBtn = document.getElementById('cnmb-e-save');
+            delBtn.disabled = true;
+            if (saveBtn) saveBtn.disabled = true;
+            delBtn.innerHTML = `<span class="cnmb-btn-spin"></span> Đang xóa...`;
             try {
                 const res = await callAPI({ action: 'delete_record', id: rec.id });
-                hideLoading();
                 if (res.status !== 'success') throw new Error(res.msg);
                 modal.classList.remove('open');
+                if (typeof window.showToast === 'function') window.showToast('🗑️ Đã xóa!', 2500);
                 loadTrackTab();
             } catch (err) {
-                hideLoading();
                 alert('❌ ' + (err?.message || err));
+                delBtn.disabled = false;
+                if (saveBtn) saveBtn.disabled = false;
+                delBtn.innerHTML = '🗑️ Xóa';
             }
         };
 
@@ -745,7 +814,8 @@
                             <div class="cnmb-brand-icon">🏡</div>
                             <div class="cnmb-title">Combo <span>Nhà Mới!</span> <small style="font-size:11px; color:#94a3b8; font-weight:600;">(Quản lý)</small></div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" id="cnm-b-drive-btn" class="cnmb-drive-btn">☁️ Kết nối Google Drive</button>
                             <span id="cnm-b-user" style="font-size:12.5px; color:#94a3b8; font-weight:700;"></span>
                             <button type="button" id="cnm-b-close" class="cnmb-close">✕</button>
                         </div>
@@ -763,9 +833,11 @@
             document.getElementById('cnm-b-img-close').onclick = () => document.getElementById('cnm-b-img-modal').classList.remove('open');
             document.getElementById('cnm-b-tab-form').onclick = () => { state.activeTab = 'form'; switchTabUI(); };
             document.getElementById('cnm-b-tab-track').onclick = () => { state.activeTab = 'track'; switchTabUI(); };
+            document.getElementById('cnm-b-drive-btn').onclick = connectBossDrive;
         }
 
         document.getElementById('cnm-b-user').innerText = `👤 ${auth.displayName}`;
+        refreshDriveBtn();
         state.activeTab = 'track';
         switchTabUI();
         wrapper.classList.add('open');
