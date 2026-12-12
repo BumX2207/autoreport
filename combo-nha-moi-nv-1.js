@@ -20,59 +20,69 @@
     };
 
     const CSS = `
-        #cnm-nv-wrapper { position:fixed; inset:0; background:rgba(7,11,20,0.94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f1f5f9; display:none; justify-content:center; align-items:center; padding:12px; }
-        #cnm-nv-wrapper.open { display:flex; }
+        #cnm-nv-wrapper { position:fixed; inset:0; width:100%; height:100%; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; display:none; }
+        #cnm-nv-wrapper.open { display:block; }
         #cnm-nv-wrapper * { box-sizing:border-box; }
-        .cnm-shell { width:100%; height:calc(100vh - 24px); background:linear-gradient(180deg,#0f172a,#090d16); border:1px solid rgba(56,189,248,0.22); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.75); }
-        .cnm-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); gap:10px; flex-wrap:wrap; }
-        .cnm-title { font-size:16px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
-        .cnm-drive-btn { padding:5px 10px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:11px; font-weight:700; cursor:pointer; }
-        .cnm-drive-btn.connected { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4); color:#34d399; }
-        .cnm-close { width:32px; height:32px; border-radius:50%; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; cursor:pointer; }
-        .cnm-close:hover { background:#ef4444; }
+        .cnm-shell { width:100%; height:100%; background:#07090e; display:flex; flex-direction:column; overflow:hidden; }
 
-        .cnm-tabs { flex-shrink:0; display:flex; gap:10px; padding:10px 18px; background:rgba(15,23,42,0.6); border-bottom:1px solid rgba(255,255,255,0.06); }
-        .cnm-tab { flex:1; padding:10px; border-radius:9px; border:none; background:rgba(255,255,255,0.05); color:#94a3b8; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
-        .cnm-tab.active { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; }
-        .cnm-body { flex:1; overflow-y:auto; padding:18px; }
+        .cnm-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:10px; flex-wrap:wrap; }
+        .cnm-brand { display:flex; align-items:center; gap:10px; }
+        .cnm-brand-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#2563eb,#9d4edd); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(0,242,254,0.35); border:1px solid rgba(0,242,254,0.35); }
+        .cnm-title { font-size:17px; font-weight:800; color:#fff; letter-spacing:0.3px; }
+        .cnm-title span { background:linear-gradient(90deg,#00f2fe,#9d4edd,#f72585); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
 
-        .cnm-form-card { max-width:680px; margin:0 auto; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; }
+        .cnm-drive-btn { padding:6px 12px; border-radius:10px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:#00f2fe; font-size:11.5px; font-weight:700; cursor:pointer; transition:0.2s; }
+        .cnm-drive-btn:hover { background:rgba(0,242,254,0.2); }
+        .cnm-drive-btn.connected { background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.35); color:#10b981; }
+        .cnm-close { width:34px; height:34px; border-radius:10px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; transition:0.2s; }
+        .cnm-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
+
+        .cnm-tabs { flex-shrink:0; display:flex; gap:8px; padding:10px 20px; background:#0b0e17; border-bottom:1px solid #1b2234; }
+        .cnm-tab { flex:1; padding:10px 14px; border-radius:10px; border:1px solid #1b2234; background:#0f1420; color:#94a3b8; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
+        .cnm-tab:hover { color:#fff; border-color:rgba(0,242,254,0.3); }
+        .cnm-tab.active { background:linear-gradient(90deg,rgba(0,242,254,0.16),rgba(157,78,221,0.14)); color:#00f2fe; border-color:rgba(0,242,254,0.45); box-shadow:0 0 16px rgba(0,242,254,0.15); }
+        .cnm-body { flex:1; min-height:0; overflow-y:auto; padding:18px 20px; background:#07090e; }
+
+        .cnm-form-card { width:100%; background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:22px; box-shadow:0 12px 35px rgba(0,0,0,0.45); }
         .cnm-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
         @media(max-width:640px) { .cnm-grid-2 { grid-template-columns:1fr; } }
         .cnm-field { margin-bottom:14px; }
-        .cnm-label { display:block; font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:6px; }
-        .cnm-input, .cnm-select, .cnm-textarea { width:100%; padding:11px 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.16); background:#070b14; color:#f8fafc; font-size:13px; outline:none; font-family:inherit; }
-        .cnm-input:focus, .cnm-select:focus, .cnm-textarea:focus { border-color:#38bdf8; }
-        .cnm-dropzone { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:12px; border:2px dashed rgba(255,255,255,0.2); border-radius:10px; cursor:pointer; color:#cbd5e1; background:rgba(0,0,0,0.2); font-size:13px; font-weight:600; }
-        .cnm-dropzone:hover { border-color:#38bdf8; color:#38bdf8; }
-        .cnm-prev-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-        .cnm-prev-item { position:relative; width:72px; height:72px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); }
+        .cnm-label { display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px; }
+        .cnm-input, .cnm-select, .cnm-textarea { width:100%; padding:11px 12px; border-radius:10px; border:1px solid #1b2234; background:#07090e; color:#f1f5f9; font-size:13px; outline:none; font-family:inherit; transition:0.2s; }
+        .cnm-input:focus, .cnm-select:focus, .cnm-textarea:focus { border-color:#00f2fe; box-shadow:0 0 10px rgba(0,242,254,0.18); }
+        .cnm-dropzone { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:14px; border:2px dashed #1b2234; border-radius:12px; cursor:pointer; color:#94a3b8; background:#07090e; font-size:13px; font-weight:700; transition:0.2s; }
+        .cnm-dropzone:hover { border-color:#00f2fe; color:#00f2fe; background:rgba(0,242,254,0.04); }
+        .cnm-prev-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+        .cnm-prev-item { position:relative; width:76px; height:76px; border-radius:10px; overflow:hidden; border:1px solid #1b2234; }
         .cnm-prev-item img { width:100%; height:100%; object-fit:cover; display:block; }
-        .cnm-del-img { position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; background:rgba(239,68,68,0.9); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; }
-        .cnm-submit-btn { width:100%; padding:13px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:14px; cursor:pointer; margin-top:6px; }
+        .cnm-del-img { position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:rgba(247,37,133,0.92); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; }
+        .cnm-submit-btn { width:100%; padding:13px; border-radius:12px; border:none; background:linear-gradient(90deg,#00f2fe,#2563eb); color:#07090e; font-weight:800; font-size:14px; cursor:pointer; margin-top:6px; box-shadow:0 0 20px rgba(0,242,254,0.28); transition:0.2s; }
+        .cnm-submit-btn:hover { filter:brightness(1.08); }
         .cnm-submit-btn:disabled { opacity:0.5; cursor:not-allowed; }
 
         /* Table Theo dõi */
-        .cnm-table-wrap { overflow-x:auto; border:1px solid rgba(255,255,255,0.08); border-radius:12px; background:#070b14; }
+        .cnm-table-wrap { width:100%; overflow-x:auto; border:1px solid #1b2234; border-radius:14px; background:#0f1420; }
         .cnm-table { width:100%; min-width:1180px; border-collapse:collapse; font-size:12.5px; }
-        .cnm-table th { background:#0f172a; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; padding:11px 10px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); white-space:nowrap; }
-        .cnm-table td { padding:10px; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:middle; color:#e2e8f0; }
-        .cnm-table tbody tr:hover { background:rgba(56,189,248,0.06); }
-        .cnm-badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
-        .cnm-b-warn { background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); }
-        .cnm-b-info { background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); }
-        .cnm-b-ok { background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); }
-        .cnm-b-fail { background:rgba(244,63,94,0.16); color:#fda4af; border:1px solid rgba(244,63,94,0.35); }
-        .cnm-b-muted { background:rgba(148,163,184,0.12); color:#94a3b8; border:1px solid rgba(148,163,184,0.25); }
-        .cnm-thumb-mini { width:38px; height:38px; border-radius:6px; object-fit:cover; border:1px solid rgba(255,255,255,0.2); cursor:pointer; }
-        .cnm-map-btn { display:inline-block; padding:4px 9px; border-radius:6px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; text-decoration:none; font-size:11px; font-weight:bold; white-space:nowrap; }
-        .cnm-edit-btn { padding:5px 10px; border-radius:6px; border:none; background:#f59e0b; color:#0f172a; font-weight:800; font-size:11px; cursor:pointer; }
+        .cnm-table th { background:#0b0e17; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; padding:12px 10px; text-align:left; border-bottom:1px solid #1b2234; white-space:nowrap; }
+        .cnm-table td { padding:11px 10px; border-bottom:1px solid #1b2234; vertical-align:middle; color:#e2e8f0; }
+        .cnm-table tbody tr:hover { background:rgba(0,242,254,0.05); }
+        .cnm-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+        .cnm-b-warn { background:rgba(245,158,11,0.14); color:#f59e0b; border:1px solid rgba(245,158,11,0.35); }
+        .cnm-b-info { background:rgba(0,242,254,0.12); color:#00f2fe; border:1px solid rgba(0,242,254,0.35); }
+        .cnm-b-ok { background:rgba(16,185,129,0.14); color:#10b981; border:1px solid rgba(16,185,129,0.35); }
+        .cnm-b-fail { background:rgba(247,37,133,0.14); color:#f72585; border:1px solid rgba(247,37,133,0.35); }
+        .cnm-b-muted { background:rgba(148,163,184,0.1); color:#94a3b8; border:1px solid #1b2234; }
+        .cnm-thumb-mini { width:38px; height:38px; border-radius:7px; object-fit:cover; border:1px solid #1b2234; cursor:pointer; }
+        .cnm-thumb-mini:hover { border-color:#00f2fe; }
+        .cnm-map-btn { display:inline-block; padding:5px 10px; border-radius:8px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:#00f2fe; text-decoration:none; font-size:11px; font-weight:700; white-space:nowrap; }
+        .cnm-edit-btn { padding:6px 11px; border-radius:8px; border:1px solid rgba(245,158,11,0.35); background:rgba(245,158,11,0.15); color:#fbbf24; font-weight:800; font-size:11px; cursor:pointer; }
+        .cnm-edit-btn:hover { background:#f59e0b; color:#07090e; }
 
         /* Modals */
-        .cnm-overlay-modal { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.85); backdrop-filter:blur(6px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
+        .cnm-overlay-modal { display:none; position:fixed; inset:0; width:100%; height:100%; background:rgba(7,9,14,0.88); backdrop-filter:blur(8px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
         .cnm-overlay-modal.open { display:flex; }
-        .cnm-modal-box { width:100%; max-width:540px; max-height:90vh; background:#0f172a; border:1px solid rgba(56,189,248,0.35); border-radius:14px; display:flex; flex-direction:column; overflow:hidden; }
-        .cnm-spinner { border:4px solid rgba(255,255,255,0.12); border-top:4px solid #38bdf8; border-radius:50%; width:38px; height:38px; animation:cnm-spin 1s linear infinite; margin:0 auto 12px; }
+        .cnm-modal-box { width:92%; height:90%; background:#0f1420; border:1px solid rgba(0,242,254,0.3); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(0,242,254,0.15); }
+        .cnm-spinner { border:4px solid #1b2234; border-top:4px solid #00f2fe; border-radius:50%; width:38px; height:38px; animation:cnm-spin 1s linear infinite; margin:0 auto 12px; }
         @keyframes cnm-spin { 100% { transform:rotate(360deg); } }
     `;
 
@@ -184,7 +194,7 @@
         const body = document.getElementById('cnm-nv-body');
         body.innerHTML = `
             <div class="cnm-form-card">
-                <div style="font-size:15px; font-weight:800; color:#FFD700; margin-bottom:14px;">🏠 CẬP NHẬT THÔNG TIN NHÀ MỚI</div>
+                <div style="font-size:15px; font-weight:800; color:#00f2fe; margin-bottom:16px; text-transform:uppercase;">🏠 Cập nhật thông tin nhà mới</div>
                 <div class="cnm-field">
                     <label class="cnm-label">Địa chỉ *</label>
                     <input type="text" id="cnm-f-addr" class="cnm-input" placeholder="Nhập địa chỉ nhà khách hàng...">
@@ -298,10 +308,10 @@
         const modal = document.getElementById('cnm-nv-img-modal');
         const src = imgId ? `https://drive.google.com/thumbnail?id=${escapeHtml(imgId)}&sz=w1400` : escapeHtml(imgUrl);
         document.getElementById('cnm-nv-img-stage').innerHTML = `
-            <img src="${src}" style="max-width:92vw; max-height:78vh; border-radius:10px; object-fit:contain;">
+            <img src="${src}" style="width:90%; height:80%; object-fit:contain; border-radius:10px;">
             <div style="margin-top:10px; text-align:center;">
                 <div style="font-size:13px; color:#e2e8f0; margin-bottom:4px;">${escapeHtml(title)}</div>
-                <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-size:12px; font-weight:bold;">🔗 Mở ảnh gốc trên Drive</a>
+                <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" style="color:#00f2fe; font-size:12px; font-weight:bold;">🔗 Mở ảnh gốc trên Drive</a>
             </div>
         `;
         modal.classList.add('open');
@@ -327,7 +337,7 @@
             const url = URL.createObjectURL(f);
             const div = document.createElement('div');
             div.className = 'cnm-prev-item';
-            div.style.borderColor = '#38bdf8';
+            div.style.borderColor = '#00f2fe';
             div.innerHTML = `<img src="${url}"><button type="button" class="cnm-del-img">✕</button>`;
             div.querySelector('.cnm-del-img').onclick = () => {
                 state.editNewFiles.splice(idx, 1);
@@ -344,8 +354,8 @@
         const modal = document.getElementById('cnm-nv-edit-modal');
         modal.innerHTML = `
             <div class="cnm-modal-box">
-                <div style="padding:14px 18px; background:#0b1120; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
-                    <b style="color:#38bdf8; font-size:15px;">✏️ CẬP NHẬT THÔNG TIN</b>
+                <div style="padding:14px 18px; background:#0b0e17; border-bottom:1px solid #1b2234; display:flex; justify-content:space-between; align-items:center;">
+                    <b style="color:#00f2fe; font-size:15px;">✏️ CẬP NHẬT THÔNG TIN</b>
                     <button type="button" id="cnm-e-close" class="cnm-close">✕</button>
                 </div>
                 <div style="padding:16px 18px; overflow-y:auto; flex:1;">
@@ -410,14 +420,14 @@
                     </div>
                     <div class="cnm-field">
                         <label class="cnm-label">Hình ảnh nhà</label>
-                        <label class="cnm-dropzone" for="cnm-e-img" style="padding:8px;">➕ Thêm ảnh mới</label>
+                        <label class="cnm-dropzone" for="cnm-e-img" style="padding:10px;">➕ Thêm ảnh mới</label>
                         <input type="file" id="cnm-e-img" accept="image/*" multiple style="display:none;">
                         <div class="cnm-prev-grid" id="cnm-e-prev"></div>
                     </div>
                 </div>
-                <div style="padding:12px 18px; background:#0b1120; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:10px; justify-content:space-between;">
-                    <button type="button" id="cnm-e-del" style="padding:10px 14px; border-radius:8px; border:none; background:rgba(244,63,94,0.2); color:#fda4af; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
-                    <button type="button" id="cnm-e-save" style="flex:1; padding:10px; border-radius:8px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
+                <div style="padding:12px 18px; background:#0b0e17; border-top:1px solid #1b2234; display:flex; gap:10px; justify-content:space-between;">
+                    <button type="button" id="cnm-e-del" style="padding:10px 14px; border-radius:10px; border:1px solid rgba(247,37,133,0.35); background:rgba(247,37,133,0.14); color:#f72585; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
+                    <button type="button" id="cnm-e-save" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
                 </div>
             </div>
         `;
@@ -528,15 +538,15 @@
 
                     return `
                         <tr>
-                            <td><b>${escapeHtml(r.shop || '-')}</b></td>
+                            <td><b style="color:#00f2fe;">${escapeHtml(r.shop || '-')}</b></td>
                             <td style="min-width:160px;">${escapeHtml(r.address)}</td>
                             <td><b>${escapeHtml(r.owner)}</b></td>
-                            <td><a href="tel:${escapeHtml(r.phone)}" style="color:#38bdf8; text-decoration:none; font-weight:bold;">${escapeHtml(r.phone)}</a></td>
+                            <td><a href="tel:${escapeHtml(r.phone)}" style="color:#00f2fe; text-decoration:none; font-weight:bold;">${escapeHtml(r.phone)}</a></td>
                             <td>${badgeProg(r.progress)}</td>
                             <td>${escapeHtml(r.staffName)}</td>
                             <td>${badgeContact(r.contact)}</td>
                             <td>${badgeResult(r.result)}</td>
-                            <td style="min-width:160px; color:#cbd5e1;">${escapeHtml(r.note || '-')}</td>
+                            <td style="min-width:160px; color:#94a3b8;">${escapeHtml(r.note || '-')}</td>
                             <td>${imgsHtml}</td>
                             <td>${mapHtml}</td>
                             <td><button type="button" class="cnm-edit-btn" data-idx="${idx}">✏️ Sửa</button></td>
@@ -546,8 +556,8 @@
 
             body.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <span style="font-size:14px; font-weight:800; color:#FFD700;">📋 DANH SÁCH THEO DÕI (${state.records.length})</span>
-                    <button type="button" id="cnm-nv-refresh" style="background:rgba(255,255,255,0.08); border:none; color:#38bdf8; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🔄 Làm mới</button>
+                    <span style="font-size:14px; font-weight:800; color:#00f2fe;">📋 DANH SÁCH THEO DÕI (${state.records.length})</span>
+                    <button type="button" id="cnm-nv-refresh" style="background:#0f1420; border:1px solid #1b2234; color:#00f2fe; padding:7px 12px; border-radius:9px; font-size:12px; font-weight:bold; cursor:pointer;">🔄 Làm mới</button>
                 </div>
                 <div class="cnm-table-wrap">
                     <table class="cnm-table">
@@ -583,7 +593,7 @@
                 img.onclick = () => openImageViewer(img.getAttribute('data-url'), img.getAttribute('data-id'), img.getAttribute('data-name'));
             });
         } catch (err) {
-            body.innerHTML = `<div style="color:#ef4444; text-align:center; padding:30px;">❌ ${escapeHtml(err.message)}</div>`;
+            body.innerHTML = `<div style="color:#f72585; text-align:center; padding:30px;">❌ ${escapeHtml(err.message)}</div>`;
         }
     };
 
@@ -608,24 +618,27 @@
             wrapper.innerHTML = `
                 <div id="cnm-nv-loading" class="cnm-overlay-modal" style="z-index:2147483659;"><div style="text-align:center;"><div class="cnm-spinner"></div><div id="cnm-nv-load-txt" style="font-weight:bold;">Đang xử lý...</div></div></div>
                 <div id="cnm-nv-edit-modal" class="cnm-overlay-modal"></div>
-                <div id="cnm-nv-img-modal" class="cnm-overlay-modal" style="z-index:2147483658;"><button type="button" id="cnm-nv-img-close" class="cnm-close" style="position:fixed;top:16px;right:20px;width:40px;height:40px;">✕</button><div id="cnm-nv-img-stage"></div></div>
+                <div id="cnm-nv-img-modal" class="cnm-overlay-modal" style="z-index:2147483658;"><button type="button" id="cnm-nv-img-close" class="cnm-close" style="position:fixed;top:16px;right:20px;width:40px;height:40px;">✕</button><div id="cnm-nv-img-stage" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div></div>
                 <div id="cnm-nv-drive-prompt" class="cnm-overlay-modal" style="z-index:2147483658;">
-                    <div style="width:100%; max-width:360px; background:#1e293b; border:1px solid #38bdf8; border-radius:16px; padding:24px; text-align:center;">
+                    <div style="width:360px; background:#0f1420; border:1px solid rgba(0,242,254,0.4); border-radius:16px; padding:24px; text-align:center; box-shadow:0 0 40px rgba(0,242,254,0.18);">
                         <div style="font-size:38px; margin-bottom:10px;">☁️</div>
-                        <div style="font-size:16px; font-weight:800; color:#38bdf8; margin-bottom:8px;">Yêu cầu kết nối Google Drive</div>
+                        <div style="font-size:16px; font-weight:800; color:#00f2fe; margin-bottom:8px;">Yêu cầu kết nối Google Drive</div>
                         <p style="font-size:13px; color:#cbd5e1; margin-bottom:18px;">Vui lòng kết nối tài khoản Google của bạn để lưu thông tin & hình ảnh nhà mới.</p>
                         <div style="display:flex; gap:10px;">
-                            <button type="button" id="cnm-nv-dp-cancel" style="flex:1; padding:10px; border-radius:8px; border:none; background:#334155; color:#fff; font-weight:bold; cursor:pointer;">Hủy</button>
-                            <button type="button" id="cnm-nv-dp-ok" style="flex:1.5; padding:10px; border-radius:8px; border:none; background:#0284c7; color:#fff; font-weight:bold; cursor:pointer;">☁️ Kết nối ngay</button>
+                            <button type="button" id="cnm-nv-dp-cancel" style="flex:1; padding:10px; border-radius:10px; border:1px solid #1b2234; background:#07090e; color:#94a3b8; font-weight:bold; cursor:pointer;">Hủy</button>
+                            <button type="button" id="cnm-nv-dp-ok" style="flex:1.5; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#00f2fe,#2563eb); color:#07090e; font-weight:bold; cursor:pointer;">☁️ Kết nối ngay</button>
                         </div>
                     </div>
                 </div>
                 <div class="cnm-shell">
                     <div class="cnm-header">
-                        <div class="cnm-title">🏡 COMBO NHÀ MỚI</div>
+                        <div class="cnm-brand">
+                            <div class="cnm-brand-icon">🏡</div>
+                            <div class="cnm-title">Combo <span>Nhà Mới!</span></div>
+                        </div>
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             <button type="button" id="cnm-nv-drive-btn" class="cnm-drive-btn">☁️ Kết nối Google Drive</button>
-                            <span id="cnm-nv-user" style="font-size:13px; color:#94a3b8; font-weight:600;"></span>
+                            <span id="cnm-nv-user" style="font-size:12.5px; color:#94a3b8; font-weight:700;"></span>
                             <button type="button" id="cnm-nv-close" class="cnm-close">✕</button>
                         </div>
                     </div>
@@ -674,7 +687,7 @@
 
     return {
         name: 'Combo nhà mới',
-        bgColor: '#0d9488',
+        bgColor: '#0284c7',
         icon: `<svg viewBox="0 0 24 24"><path fill="white" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`,
         css: CSS,
         action: openApp
