@@ -56,72 +56,78 @@
     };
 
     const CSS = `
-        #cnm-boss-wrapper { position:fixed; inset:0; background:rgba(5,8,18,0.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f1f5f9; display:none; justify-content:center; align-items:center; padding:12px; }
-        #cnm-boss-wrapper.open { display:flex; }
+        #cnm-boss-wrapper { position:fixed; inset:0; width:100%; height:100%; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; display:none; }
+        #cnm-boss-wrapper.open { display:block; }
         #cnm-boss-wrapper * { box-sizing:border-box; }
-        .cnmb-shell { width:100%; height:calc(100vh - 24px); background:linear-gradient(180deg,#0f172a,#090d16); border:1px solid rgba(56,189,248,0.22); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 70px rgba(0,0,0,0.8); }
-        .cnmb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); gap:10px; flex-wrap:wrap; }
-        .cnmb-title { font-size:16px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
-        .cnmb-close { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; cursor:pointer; }
-        .cnmb-close:hover { background:#ef4444; }
+        .cnmb-shell { width:100%; height:100%; background:#07090e; display:flex; flex-direction:column; overflow:hidden; }
 
-        .cnmb-tabs { flex-shrink:0; display:flex; gap:10px; padding:10px 20px; background:rgba(15,23,42,0.6); border-bottom:1px solid rgba(255,255,255,0.06); }
-        .cnmb-tab { flex:1; padding:10px; border-radius:9px; border:none; background:rgba(255,255,255,0.05); color:#94a3b8; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
-        .cnmb-tab.active { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; }
-        .cnmb-body { flex:1; overflow-y:auto; padding:18px 20px; }
+        .cnmb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:10px; flex-wrap:wrap; }
+        .cnmb-brand { display:flex; align-items:center; gap:10px; }
+        .cnmb-brand-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#2563eb,#9d4edd); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(0,242,254,0.35); border:1px solid rgba(0,242,254,0.35); }
+        .cnmb-title { font-size:17px; font-weight:800; color:#fff; letter-spacing:0.3px; }
+        .cnmb-title span { background:linear-gradient(90deg,#00f2fe,#9d4edd,#f72585); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .cnmb-close { width:34px; height:34px; border-radius:10px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; transition:0.2s; }
+        .cnmb-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
 
-        /* Dashboard KPI */
-        .cnmb-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:16px; }
-        .cnmb-kpi { position:relative; padding:14px 16px; border-radius:14px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.08); overflow:hidden; }
-        .cnmb-kpi::after { content:''; position:absolute; top:0; left:0; width:100%; height:3px; }
-        .cnmb-kpi.blue::after { background:linear-gradient(90deg,#38bdf8,#2563eb); }
-        .cnmb-kpi.amber::after { background:linear-gradient(90deg,#fbbf24,#f59e0b); }
-        .cnmb-kpi.emerald::after { background:linear-gradient(90deg,#34d399,#059669); }
-        .cnmb-kpi.purple::after { background:linear-gradient(90deg,#c084fc,#7c3aed); }
-        .cnmb-kpi.rose::after { background:linear-gradient(90deg,#fb7185,#e11d48); }
-        .cnmb-kpi-lbl { font-size:11px; font-weight:700; color:#94a3b8; text-transform:uppercase; }
-        .cnmb-kpi-val { font-size:26px; font-weight:900; color:#fff; margin:5px 0 3px; line-height:1.1; }
-        .cnmb-kpi-sub { font-size:11px; color:#94a3b8; }
+        .cnmb-tabs { flex-shrink:0; display:flex; gap:8px; padding:10px 20px; background:#0b0e17; border-bottom:1px solid #1b2234; }
+        .cnmb-tab { flex:1; padding:10px 14px; border-radius:10px; border:1px solid #1b2234; background:#0f1420; color:#94a3b8; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
+        .cnmb-tab:hover { color:#fff; border-color:rgba(0,242,254,0.3); }
+        .cnmb-tab.active { background:linear-gradient(90deg,rgba(0,242,254,0.16),rgba(157,78,221,0.14)); color:#00f2fe; border-color:rgba(0,242,254,0.45); box-shadow:0 0 16px rgba(0,242,254,0.15); }
+        .cnmb-body { flex:1; min-height:0; overflow-y:auto; padding:18px 20px; background:#07090e; }
+
+        /* Dashboard KPI phong cách NextBi Neon */
+        .cnmb-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:16px; }
+        .cnmb-kpi { background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:16px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:0.2s; }
+        .cnmb-kpi.blue:hover { border-color:rgba(0,242,254,0.35); }
+        .cnmb-kpi.amber:hover { border-color:rgba(245,158,11,0.35); }
+        .cnmb-kpi.purple:hover { border-color:rgba(168,85,247,0.35); }
+        .cnmb-kpi.emerald:hover { border-color:rgba(16,185,129,0.35); }
+        .cnmb-kpi-val { font-size:32px; font-weight:900; line-height:1.1; margin:2px 0 6px; }
+        .cnmb-kpi-lbl { font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px; }
+        .cnmb-kpi-sub { font-size:11px; color:#94a3b8; width:100%; padding-top:8px; border-top:1px solid #1b2234; }
 
         /* Filter Bar */
-        .cnmb-filter-bar { display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; padding:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:12px; margin-bottom:14px; align-items:center; }
-        .cnmb-input, .cnmb-select, .cnmb-textarea { width:100%; padding:9px 11px; border-radius:8px; border:1px solid rgba(255,255,255,0.16); background:#070b14; color:#f8fafc; font-size:12.5px; outline:none; font-family:inherit; }
-        .cnmb-input:focus, .cnmb-select:focus, .cnmb-textarea:focus { border-color:#38bdf8; }
+        .cnmb-filter-bar { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:12px; background:#0f1420; border:1px solid #1b2234; border-radius:14px; margin-bottom:14px; align-items:center; }
+        .cnmb-input, .cnmb-select, .cnmb-textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #1b2234; background:#07090e; color:#f1f5f9; font-size:12.5px; outline:none; font-family:inherit; transition:0.2s; }
+        .cnmb-input:focus, .cnmb-select:focus, .cnmb-textarea:focus { border-color:#00f2fe; box-shadow:0 0 10px rgba(0,242,254,0.18); }
 
         /* Form */
-        .cnmb-form-card { max-width:700px; margin:0 auto; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; }
+        .cnmb-form-card { width:100%; background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:22px; box-shadow:0 12px 35px rgba(0,0,0,0.45); }
         .cnmb-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
         @media(max-width:640px) { .cnmb-grid-2 { grid-template-columns:1fr; } }
         .cnmb-field { margin-bottom:14px; }
-        .cnmb-label { display:block; font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:6px; }
-        .cnmb-dropzone { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:12px; border:2px dashed rgba(255,255,255,0.2); border-radius:10px; cursor:pointer; color:#cbd5e1; background:rgba(0,0,0,0.2); font-size:13px; font-weight:600; }
-        .cnmb-dropzone:hover { border-color:#38bdf8; color:#38bdf8; }
-        .cnmb-prev-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-        .cnmb-prev-item { position:relative; width:72px; height:72px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); }
+        .cnmb-label { display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px; }
+        .cnmb-dropzone { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:14px; border:2px dashed #1b2234; border-radius:12px; cursor:pointer; color:#94a3b8; background:#07090e; font-size:13px; font-weight:700; transition:0.2s; }
+        .cnmb-dropzone:hover { border-color:#00f2fe; color:#00f2fe; background:rgba(0,242,254,0.04); }
+        .cnmb-prev-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+        .cnmb-prev-item { position:relative; width:76px; height:76px; border-radius:10px; overflow:hidden; border:1px solid #1b2234; }
         .cnmb-prev-item img { width:100%; height:100%; object-fit:cover; display:block; }
-        .cnmb-del-img { position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; background:rgba(239,68,68,0.9); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; }
-        .cnmb-submit-btn { width:100%; padding:13px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:14px; cursor:pointer; }
+        .cnmb-del-img { position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:rgba(247,37,133,0.92); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; }
+        .cnmb-submit-btn { width:100%; padding:13px; border-radius:12px; border:none; background:linear-gradient(90deg,#00f2fe,#2563eb); color:#07090e; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 0 20px rgba(0,242,254,0.28); transition:0.2s; }
+        .cnmb-submit-btn:hover { filter:brightness(1.08); }
 
         /* Table */
-        .cnmb-table-wrap { overflow-x:auto; border:1px solid rgba(255,255,255,0.08); border-radius:12px; background:#070b14; }
+        .cnmb-table-wrap { width:100%; overflow-x:auto; border:1px solid #1b2234; border-radius:14px; background:#0f1420; }
         .cnmb-table { width:100%; min-width:1200px; border-collapse:collapse; font-size:12.5px; }
-        .cnmb-table th { background:#0f172a; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; padding:11px 10px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); white-space:nowrap; }
-        .cnmb-table td { padding:10px; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:middle; color:#e2e8f0; }
-        .cnmb-table tbody tr:hover { background:rgba(56,189,248,0.06); }
-        .cnmb-badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
-        .cnmb-b-warn { background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); }
-        .cnmb-b-info { background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); }
-        .cnmb-b-ok { background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); }
-        .cnmb-b-fail { background:rgba(244,63,94,0.16); color:#fda4af; border:1px solid rgba(244,63,94,0.35); }
-        .cnmb-b-muted { background:rgba(148,163,184,0.12); color:#94a3b8; border:1px solid rgba(148,163,184,0.25); }
-        .cnmb-thumb-mini { width:38px; height:38px; border-radius:6px; object-fit:cover; border:1px solid rgba(255,255,255,0.2); cursor:pointer; }
-        .cnmb-map-btn { display:inline-block; padding:4px 9px; border-radius:6px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; text-decoration:none; font-size:11px; font-weight:bold; white-space:nowrap; }
-        .cnmb-edit-btn { padding:5px 10px; border-radius:6px; border:none; background:#f59e0b; color:#0f172a; font-weight:800; font-size:11px; cursor:pointer; }
+        .cnmb-table th { background:#0b0e17; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; padding:12px 10px; text-align:left; border-bottom:1px solid #1b2234; white-space:nowrap; }
+        .cnmb-table td { padding:11px 10px; border-bottom:1px solid #1b2234; vertical-align:middle; color:#e2e8f0; }
+        .cnmb-table tbody tr:hover { background:rgba(0,242,254,0.05); }
+        .cnmb-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+        .cnmb-b-warn { background:rgba(245,158,11,0.14); color:#f59e0b; border:1px solid rgba(245,158,11,0.35); }
+        .cnmb-b-info { background:rgba(0,242,254,0.12); color:#00f2fe; border:1px solid rgba(0,242,254,0.35); }
+        .cnmb-b-ok { background:rgba(16,185,129,0.14); color:#10b981; border:1px solid rgba(16,185,129,0.35); }
+        .cnmb-b-fail { background:rgba(247,37,133,0.14); color:#f72585; border:1px solid rgba(247,37,133,0.35); }
+        .cnmb-b-muted { background:rgba(148,163,184,0.1); color:#94a3b8; border:1px solid #1b2234; }
+        .cnmb-thumb-mini { width:38px; height:38px; border-radius:7px; object-fit:cover; border:1px solid #1b2234; cursor:pointer; }
+        .cnmb-thumb-mini:hover { border-color:#00f2fe; }
+        .cnmb-map-btn { display:inline-block; padding:5px 10px; border-radius:8px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:#00f2fe; text-decoration:none; font-size:11px; font-weight:700; white-space:nowrap; }
+        .cnmb-edit-btn { padding:6px 11px; border-radius:8px; border:1px solid rgba(245,158,11,0.35); background:rgba(245,158,11,0.15); color:#fbbf24; font-weight:800; font-size:11px; cursor:pointer; }
+        .cnmb-edit-btn:hover { background:#f59e0b; color:#07090e; }
 
-        .cnmb-overlay-modal { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.85); backdrop-filter:blur(6px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
+        .cnmb-overlay-modal { display:none; position:fixed; inset:0; width:100%; height:100%; background:rgba(7,9,14,0.88); backdrop-filter:blur(8px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
         .cnmb-overlay-modal.open { display:flex; }
-        .cnmb-modal-box { width:100%; max-width:560px; max-height:90vh; background:#0f172a; border:1px solid rgba(56,189,248,0.35); border-radius:14px; display:flex; flex-direction:column; overflow:hidden; }
-        .cnmb-spinner { border:4px solid rgba(255,255,255,0.12); border-top:4px solid #38bdf8; border-radius:50%; width:38px; height:38px; animation:cnmb-spin 1s linear infinite; margin:0 auto 12px; }
+        .cnmb-modal-box { width:92%; height:90%; background:#0f1420; border:1px solid rgba(0,242,254,0.3); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(0,242,254,0.15); }
+        .cnmb-spinner { border:4px solid #1b2234; border-top:4px solid #00f2fe; border-radius:50%; width:38px; height:38px; animation:cnmb-spin 1s linear infinite; margin:0 auto 12px; }
         @keyframes cnmb-spin { 100% { transform:rotate(360deg); } }
     `;
 
@@ -185,7 +191,6 @@
         const uploadedList = [];
 
         if (typeof gds.uploadFile === 'function') {
-            // Môi trường Netlify Boss
             for (let i = 0; i < filesArr.length; i++) {
                 showLoading(`🚀 Đang tải ảnh lên Google Drive (${i + 1}/${filesArr.length})...`);
                 const blob = await compressImageToBlob(filesArr[i]);
@@ -194,7 +199,6 @@
                 uploadedList.push({ id: up.id, name: up.name, url: up.webViewLink });
             }
         } else if (typeof gds.uploadFileToFolder === 'function') {
-            // Môi trường App Chuyên Gia
             if (!auth.idFolder) throw new Error('Tài khoản chưa có ID Folder Drive!');
             const rootComboId = await gds.findOrCreateFolder('Combo nhà mới', auth.idFolder);
             const prefix = `${shopCode || auth.kho || 'Kho'} - ${auth.actorUser} - ${safeOwner} - `;
@@ -251,7 +255,7 @@
 
         body.innerHTML = `
             <div class="cnmb-form-card">
-                <div style="font-size:15px; font-weight:800; color:#FFD700; margin-bottom:14px;">🏠 CẬP NHẬT THÔNG TIN NHÀ MỚI</div>
+                <div style="font-size:15px; font-weight:800; color:#00f2fe; margin-bottom:16px; text-transform:uppercase;">🏠 Cập nhật thông tin nhà mới</div>
                 <div class="cnmb-grid-2">
                     <div class="cnmb-field">
                         <label class="cnmb-label">Siêu thị (Mã kho)</label>
@@ -342,10 +346,10 @@
         const modal = document.getElementById('cnm-b-img-modal');
         const src = imgId ? `https://drive.google.com/thumbnail?id=${escapeHtml(imgId)}&sz=w1400` : escapeHtml(imgUrl);
         document.getElementById('cnm-b-img-stage').innerHTML = `
-            <img src="${src}" style="max-width:92vw; max-height:78vh; border-radius:10px; object-fit:contain;">
+            <img src="${src}" style="width:90%; height:80%; object-fit:contain; border-radius:10px;">
             <div style="margin-top:10px; text-align:center;">
                 <div style="font-size:13px; color:#e2e8f0; margin-bottom:4px;">${escapeHtml(title)}</div>
-                <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-size:12px; font-weight:bold;">🔗 Mở ảnh gốc trên Drive</a>
+                <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" style="color:#00f2fe; font-size:12px; font-weight:bold;">🔗 Mở ảnh gốc trên Drive</a>
             </div>
         `;
         modal.classList.add('open');
@@ -367,7 +371,7 @@
             const url = URL.createObjectURL(f);
             const div = document.createElement('div');
             div.className = 'cnmb-prev-item';
-            div.style.borderColor = '#38bdf8';
+            div.style.borderColor = '#00f2fe';
             div.innerHTML = `<img src="${url}"><button type="button" class="cnmb-del-img">✕</button>`;
             div.querySelector('.cnmb-del-img').onclick = () => { state.editNewFiles.splice(idx, 1); renderEditModalPreviews(); };
             box.appendChild(div);
@@ -381,8 +385,8 @@
         const modal = document.getElementById('cnm-b-edit-modal');
         modal.innerHTML = `
             <div class="cnmb-modal-box">
-                <div style="padding:14px 18px; background:#0b1120; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
-                    <b style="color:#38bdf8; font-size:15px;">✏️ CẬP NHẬT THÔNG TIN</b>
+                <div style="padding:14px 18px; background:#0b0e17; border-bottom:1px solid #1b2234; display:flex; justify-content:space-between; align-items:center;">
+                    <b style="color:#00f2fe; font-size:15px;">✏️ CẬP NHẬT THÔNG TIN</b>
                     <button type="button" id="cnmb-e-close" class="cnmb-close">✕</button>
                 </div>
                 <div style="padding:16px 18px; overflow-y:auto; flex:1;">
@@ -426,14 +430,14 @@
                     <div class="cnmb-field"><label class="cnmb-label">Ghi chú</label><textarea id="cnmb-e-note" rows="2" class="cnmb-textarea">${escapeHtml(rec.note)}</textarea></div>
                     <div class="cnmb-field">
                         <label class="cnmb-label">Hình ảnh nhà</label>
-                        <label class="cnmb-dropzone" for="cnmb-e-img" style="padding:8px;">➕ Thêm ảnh mới</label>
+                        <label class="cnmb-dropzone" for="cnmb-e-img" style="padding:10px;">➕ Thêm ảnh mới</label>
                         <input type="file" id="cnmb-e-img" accept="image/*" multiple style="display:none;">
                         <div class="cnmb-prev-grid" id="cnmb-e-prev"></div>
                     </div>
                 </div>
-                <div style="padding:12px 18px; background:#0b1120; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:10px; justify-content:space-between;">
-                    <button type="button" id="cnmb-e-del" style="padding:10px 14px; border-radius:8px; border:none; background:rgba(244,63,94,0.2); color:#fda4af; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
-                    <button type="button" id="cnmb-e-save" style="flex:1; padding:10px; border-radius:8px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
+                <div style="padding:12px 18px; background:#0b0e17; border-top:1px solid #1b2234; display:flex; gap:10px; justify-content:space-between;">
+                    <button type="button" id="cnmb-e-del" style="padding:10px 14px; border-radius:10px; border:1px solid rgba(247,37,133,0.35); background:rgba(247,37,133,0.14); color:#f72585; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
+                    <button type="button" id="cnmb-e-save" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
                 </div>
             </div>
         `;
@@ -515,9 +519,7 @@
 
     const renderTrackContent = () => {
         const filtered = getFilteredRecords();
-        const f = state.filters;
 
-        // Thống kê Dashboard tổng quan
         const total = filtered.length;
         const dangTC = filtered.filter(r => r.progress === 'Đang thi công').length;
         const sapHT = filtered.filter(r => r.progress === 'Sắp hoàn tất').length;
@@ -531,24 +533,24 @@
         document.getElementById('cnmb-dash').innerHTML = `
             <div class="cnmb-kpi-grid">
                 <div class="cnmb-kpi blue">
-                    <div class="cnmb-kpi-lbl">🏠 Tổng nhà mới</div>
-                    <div class="cnmb-kpi-val" style="color:#38bdf8;">${total}</div>
-                    <div class="cnmb-kpi-sub">Đang hiển thị theo bộ lọc</div>
+                    <div class="cnmb-kpi-val" style="color:#00d2ff; text-shadow:0 0 12px rgba(0,210,255,0.4);">${total}</div>
+                    <div class="cnmb-kpi-lbl">TỔNG NHÀ MỚI</div>
+                    <div class="cnmb-kpi-sub">Hiển thị theo bộ lọc</div>
                 </div>
                 <div class="cnmb-kpi amber">
-                    <div class="cnmb-kpi-lbl">🏗️ Tiến độ thi công</div>
-                    <div class="cnmb-kpi-val" style="color:#fbbf24;">${hoanTat} <span style="font-size:14px; color:#94a3b8;">Hoàn tất</span></div>
-                    <div class="cnmb-kpi-sub">Đang TC: <b>${dangTC}</b> • Sắp HT: <b>${sapHT}</b></div>
+                    <div class="cnmb-kpi-val" style="color:#f59e0b; text-shadow:0 0 12px rgba(245,158,11,0.4);">${hoanTat}</div>
+                    <div class="cnmb-kpi-lbl">ĐÃ HOÀN TẤT</div>
+                    <div class="cnmb-kpi-sub">Đang TC: <b style="color:#e2e8f0;">${dangTC}</b> | Sắp HT: <b style="color:#e2e8f0;">${sapHT}</b></div>
                 </div>
                 <div class="cnmb-kpi purple">
-                    <div class="cnmb-kpi-lbl">📞 Đã liên hệ</div>
-                    <div class="cnmb-kpi-val" style="color:#c084fc;">${daLH}/${total} <span style="font-size:14px;">(${contactPct}%)</span></div>
-                    <div class="cnmb-kpi-sub">Chưa liên hệ: <b>${total - daLH}</b></div>
+                    <div class="cnmb-kpi-val" style="color:#a855f7; text-shadow:0 0 12px rgba(168,85,247,0.4);">${contactPct}%</div>
+                    <div class="cnmb-kpi-lbl">TỈ LỆ ĐÃ LIÊN HỆ</div>
+                    <div class="cnmb-kpi-sub">Đã LH: <b style="color:#e2e8f0;">${daLH}</b> | Chưa LH: <b style="color:#e2e8f0;">${total - daLH}</b></div>
                 </div>
                 <div class="cnmb-kpi emerald">
-                    <div class="cnmb-kpi-lbl">🏆 Chốt thành công</div>
-                    <div class="cnmb-kpi-val" style="color:#34d399;">${thanhCong} <span style="font-size:14px;">(${winPct}%)</span></div>
-                    <div class="cnmb-kpi-sub">Không TC: <b>${khongTC}</b> • Chờ: <b>${total - thanhCong - khongTC}</b></div>
+                    <div class="cnmb-kpi-val" style="color:#10b981; text-shadow:0 0 12px rgba(16,185,129,0.4);">${thanhCong}</div>
+                    <div class="cnmb-kpi-lbl">CHỐT THÀNH CÔNG (${winPct}%)</div>
+                    <div class="cnmb-kpi-sub">Không TC: <b style="color:#f72585;">${khongTC}</b> | Chờ: <b style="color:#e2e8f0;">${total - thanhCong - khongTC}</b></div>
                 </div>
             </div>
         `;
@@ -579,15 +581,15 @@
 
                 return `
                     <tr>
-                        <td><b>${escapeHtml(r.shop || '-')}</b></td>
+                        <td><b style="color:#00f2fe;">${escapeHtml(r.shop || '-')}</b></td>
                         <td style="min-width:160px;">${escapeHtml(r.address)}</td>
                         <td><b>${escapeHtml(r.owner)}</b></td>
-                        <td><a href="tel:${escapeHtml(r.phone)}" style="color:#38bdf8; text-decoration:none; font-weight:bold;">${escapeHtml(r.phone)}</a></td>
+                        <td><a href="tel:${escapeHtml(r.phone)}" style="color:#00f2fe; text-decoration:none; font-weight:bold;">${escapeHtml(r.phone)}</a></td>
                         <td>${badgeProg(r.progress)}</td>
                         <td>${escapeHtml(r.staffName)}</td>
                         <td>${badgeContact(r.contact)}</td>
                         <td>${badgeResult(r.result)}</td>
-                        <td style="min-width:160px; color:#cbd5e1;">${escapeHtml(r.note || '-')}</td>
+                        <td style="min-width:160px; color:#94a3b8;">${escapeHtml(r.note || '-')}</td>
                         <td>${imgsHtml}</td>
                         <td>${mapHtml}</td>
                         <td><button type="button" class="cnmb-edit-btn" data-id="${escapeHtml(r.id)}">✏️ Sửa</button></td>
@@ -658,8 +660,8 @@
                         <option value="NONE">Chưa chốt</option>
                     </select>
                     <div style="display:flex; gap:6px;">
-                        <button type="button" id="cnmb-freset" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(244,63,94,0.35); background:rgba(244,63,94,0.12); color:#fda4af; font-size:11px; font-weight:bold; cursor:pointer;">✕ Xóa lọc</button>
-                        <button type="button" id="cnmb-refresh" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#38bdf8; font-size:11px; font-weight:bold; cursor:pointer;">🔄 Tải lại</button>
+                        <button type="button" id="cnmb-freset" style="flex:1; padding:9px; border-radius:9px; border:1px solid rgba(247,37,133,0.35); background:rgba(247,37,133,0.12); color:#f72585; font-size:11px; font-weight:bold; cursor:pointer;">✕ Xóa lọc</button>
+                        <button type="button" id="cnmb-refresh" style="flex:1; padding:9px; border-radius:9px; border:1px solid rgba(0,242,254,0.35); background:rgba(0,242,254,0.1); color:#00f2fe; font-size:11px; font-weight:bold; cursor:pointer;">🔄 Tải lại</button>
                     </div>
                 </div>
                 <div class="cnmb-table-wrap">
@@ -711,7 +713,7 @@
 
             renderTrackContent();
         } catch (err) {
-            body.innerHTML = `<div style="color:#ef4444; text-align:center; padding:30px;">❌ ${escapeHtml(err.message)}</div>`;
+            body.innerHTML = `<div style="color:#f72585; text-align:center; padding:30px;">❌ ${escapeHtml(err.message)}</div>`;
         }
     };
 
@@ -736,12 +738,15 @@
             wrapper.innerHTML = `
                 <div id="cnm-b-loading" class="cnmb-overlay-modal" style="z-index:2147483659;"><div style="text-align:center;"><div class="cnmb-spinner"></div><div id="cnm-b-load-txt" style="font-weight:bold;">Đang xử lý...</div></div></div>
                 <div id="cnm-b-edit-modal" class="cnmb-overlay-modal"></div>
-                <div id="cnm-b-img-modal" class="cnmb-overlay-modal" style="z-index:2147483658;"><button type="button" id="cnm-b-img-close" class="cnmb-close" style="position:fixed;top:16px;right:20px;width:40px;height:40px;">✕</button><div id="cnm-b-img-stage"></div></div>
+                <div id="cnm-b-img-modal" class="cnmb-overlay-modal" style="z-index:2147483658;"><button type="button" id="cnm-b-img-close" class="cnmb-close" style="position:fixed;top:16px;right:20px;width:40px;height:40px;">✕</button><div id="cnm-b-img-stage" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div></div>
                 <div class="cnmb-shell">
                     <div class="cnmb-header">
-                        <div class="cnmb-title">🏡 COMBO NHÀ MỚI (QUẢN LÝ)</div>
+                        <div class="cnmb-brand">
+                            <div class="cnmb-brand-icon">🏡</div>
+                            <div class="cnmb-title">Combo <span>Nhà Mới!</span> <small style="font-size:11px; color:#94a3b8; font-weight:600;">(Quản lý)</small></div>
+                        </div>
                         <div style="display:flex; align-items:center; gap:10px;">
-                            <span id="cnm-b-user" style="font-size:13px; color:#94a3b8; font-weight:600;"></span>
+                            <span id="cnm-b-user" style="font-size:12.5px; color:#94a3b8; font-weight:700;"></span>
                             <button type="button" id="cnm-b-close" class="cnmb-close">✕</button>
                         </div>
                     </div>
@@ -768,7 +773,7 @@
 
     return {
         name: 'Combo nhà mới',
-        bgColor: '#0d9488',
+        bgColor: '#0284c7',
         icon: `<svg viewBox="0 0 24 24"><path fill="white" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`,
         css: CSS,
         action: openApp
