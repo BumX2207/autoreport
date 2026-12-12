@@ -58,9 +58,8 @@
         .cnm-del-img { position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:rgba(247,37,133,0.92); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; }
         .cnm-submit-btn { width:100%; padding:13px; border-radius:12px; border:none; background:linear-gradient(90deg,#00f2fe,#2563eb); color:#07090e; font-weight:800; font-size:14px; cursor:pointer; margin-top:6px; box-shadow:0 0 20px rgba(0,242,254,0.28); transition:0.2s; }
         .cnm-submit-btn:hover { filter:brightness(1.08); }
-        .cnm-submit-btn:disabled { opacity:0.5; cursor:not-allowed; }
+        .cnm-submit-btn:disabled { opacity:0.6; cursor:not-allowed; }
 
-        /* Table Theo dõi */
         .cnm-table-wrap { width:100%; overflow-x:auto; border:1px solid #1b2234; border-radius:14px; background:#0f1420; }
         .cnm-table { width:100%; min-width:1180px; border-collapse:collapse; font-size:12.5px; }
         .cnm-table th { background:#0b0e17; color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; padding:12px 10px; text-align:left; border-bottom:1px solid #1b2234; white-space:nowrap; }
@@ -78,11 +77,11 @@
         .cnm-edit-btn { padding:6px 11px; border-radius:8px; border:1px solid rgba(245,158,11,0.35); background:rgba(245,158,11,0.15); color:#fbbf24; font-weight:800; font-size:11px; cursor:pointer; }
         .cnm-edit-btn:hover { background:#f59e0b; color:#07090e; }
 
-        /* Modals */
         .cnm-overlay-modal { display:none; position:fixed; inset:0; width:100%; height:100%; background:rgba(7,9,14,0.88); backdrop-filter:blur(8px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
         .cnm-overlay-modal.open { display:flex; }
         .cnm-modal-box { width:92%; height:90%; background:#0f1420; border:1px solid rgba(0,242,254,0.3); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(0,242,254,0.15); }
         .cnm-spinner { border:4px solid #1b2234; border-top:4px solid #00f2fe; border-radius:50%; width:38px; height:38px; animation:cnm-spin 1s linear infinite; margin:0 auto 12px; }
+        .cnm-btn-spin { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.35); border-top-color:#fff; border-radius:50%; animation:cnm-spin 0.8s linear infinite; vertical-align:middle; margin-right:6px; }
         @keyframes cnm-spin { 100% { transform:rotate(360deg); } }
     `;
 
@@ -149,7 +148,7 @@
         }
     };
 
-    const uploadImagesToBossDrive = async (filesArr, ownerName, shopCode) => {
+    const uploadImagesToBossDrive = async (filesArr, ownerName, shopCode, onProgress) => {
         if (!filesArr || filesArr.length === 0) return [];
         const gds = context.GOOGLE_DRIVE_SERVICE || window.GOOGLE_DRIVE_SERVICE;
         const cur = window.GLOBAL_AUTH.currentUserData;
@@ -165,7 +164,7 @@
         const uploadedList = [];
         for (let i = 0; i < filesArr.length; i++) {
             idx++;
-            showLoading(`🚀 Đang tải ảnh lên Drive (${i + 1}/${filesArr.length})...`);
+            if (typeof onProgress === 'function') onProgress(i + 1, filesArr.length);
             const blob = await compressImageToBlob(filesArr[i]);
             const up = await gds.uploadFileToFolder(blob, rootComboId, `${prefix}${idx}`);
             uploadedList.push({ id: up.id, name: up.name, url: up.url });
@@ -277,7 +276,9 @@
             let uploadedImgs = [];
             if (state.newFiles.length > 0) {
                 showLoading('🔐 Đang kiểm tra kết nối Google Drive...');
-                uploadedImgs = await uploadImagesToBossDrive(state.newFiles, owner, cur.kho);
+                uploadedImgs = await uploadImagesToBossDrive(state.newFiles, owner, cur.kho, (i, tot) => {
+                    showLoading(`🚀 Đang tải ảnh lên Drive (${i}/${tot})...`);
+                });
                 refreshDriveBtn();
             }
 
@@ -427,7 +428,7 @@
                 </div>
                 <div style="padding:12px 18px; background:#0b0e17; border-top:1px solid #1b2234; display:flex; gap:10px; justify-content:space-between;">
                     <button type="button" id="cnm-e-del" style="padding:10px 14px; border-radius:10px; border:1px solid rgba(247,37,133,0.35); background:rgba(247,37,133,0.14); color:#f72585; font-weight:bold; cursor:pointer;">🗑️ Xóa</button>
-                    <button type="button" id="cnm-e-save" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer;">💾 Lưu cập nhật</button>
+                    <button type="button" id="cnm-e-save" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;">💾 Lưu cập nhật</button>
                 </div>
             </div>
         `;
@@ -447,16 +448,27 @@
                 document.getElementById('cnm-nv-drive-prompt').classList.add('open');
                 return;
             }
+
+            const saveBtn = document.getElementById('cnm-e-save');
+            const delBtn = document.getElementById('cnm-e-del');
+            const origHtml = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            if (delBtn) delBtn.disabled = true;
+            saveBtn.style.opacity = '0.8';
+            saveBtn.innerHTML = `<span class="cnm-btn-spin"></span> Đang cập nhật...`;
+
             const shop = document.getElementById('cnm-e-shop').value.trim();
             const owner = document.getElementById('cnm-e-owner').value.trim();
             try {
                 let newlyUploaded = [];
                 if (state.editNewFiles.length > 0) {
-                    showLoading('🚀 Đang tải ảnh mới lên Drive...');
-                    newlyUploaded = await uploadImagesToBossDrive(state.editNewFiles, owner, shop);
+                    newlyUploaded = await uploadImagesToBossDrive(state.editNewFiles, owner, shop, (i, tot) => {
+                        saveBtn.innerHTML = `<span class="cnm-btn-spin"></span> Đang tải ảnh (${i}/${tot})...`;
+                    });
                     refreshDriveBtn();
+                    saveBtn.innerHTML = `<span class="cnm-btn-spin"></span> Đang cập nhật...`;
                 }
-                showLoading('💾 Đang cập nhật Google Sheet...');
+
                 const finalImgs = state.editExistingImgs.concat(newlyUploaded);
                 const res = await callAPI({
                     action: 'update_record',
@@ -473,30 +485,39 @@
                     note: document.getElementById('cnm-e-note').value.trim(),
                     images: finalImgs
                 });
-                hideLoading();
                 if (res.status !== 'success') throw new Error(res.msg || 'Lỗi cập nhật');
                 modal.classList.remove('open');
-                if (context.UI && context.UI.showToast) context.UI.showToast('✅ Đã cập nhật!');
+                if (context.UI && context.UI.showToast) context.UI.showToast('✅ Đã cập nhật thành công!');
                 loadTrackTab();
             } catch (err) {
-                hideLoading();
                 alert('❌ ' + (err?.message || err));
+            } finally {
+                saveBtn.disabled = false;
+                if (delBtn) delBtn.disabled = false;
+                saveBtn.style.opacity = '1';
+                saveBtn.innerHTML = origHtml;
             }
         };
 
         document.getElementById('cnm-e-save').onclick = saveEditFn;
         document.getElementById('cnm-e-del').onclick = async () => {
             if (!confirm(`Xác nhận xóa khách hàng "${rec.owner}"?`)) return;
-            showLoading('🗑️ Đang xóa...');
+            const delBtn = document.getElementById('cnm-e-del');
+            const saveBtn = document.getElementById('cnm-e-save');
+            delBtn.disabled = true;
+            if (saveBtn) saveBtn.disabled = true;
+            delBtn.innerHTML = `<span class="cnm-btn-spin"></span> Đang xóa...`;
             try {
                 const res = await callAPI({ action: 'delete_record', id: rec.id });
-                hideLoading();
                 if (res.status !== 'success') throw new Error(res.msg);
                 modal.classList.remove('open');
+                if (context.UI && context.UI.showToast) context.UI.showToast('🗑️ Đã xóa!');
                 loadTrackTab();
             } catch (err) {
-                hideLoading();
                 alert('❌ ' + (err?.message || err));
+                delBtn.disabled = false;
+                if (saveBtn) saveBtn.disabled = false;
+                delBtn.innerHTML = '🗑️ Xóa';
             }
         };
 
