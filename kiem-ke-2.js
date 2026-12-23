@@ -47,7 +47,7 @@
         }
 
         .qrb-left-top {
-            flex:6 1 0%; min-height:0; width:100% !important;
+            flex:4 1 0%; min-height:0; width:100% !important;
             overflow-y:auto; display:flex; flex-direction:column; align-items:stretch; gap:9px;
         }
 
