@@ -1,0 +1,853 @@
+/*
+   MODULE: TẠO QR CODE HÀNG LOẠT TỪ EXCEL (V2 - SPLIT 50/50 + MÃ LẺ)
+   - 50% Trái: Tùy chọn + Tạo mã lẻ + Thông tin SP (Trên) | Khung QR nền trắng đặt thấp (Dưới)
+   - 50% Phải: Bảng danh sách sản phẩm đồng bộ 1-1 với danh sách đang quét
+   - Tự tách sản phẩm Có IMEI vs Không có IMEI ở Mẫu 2
+*/
+((context) => {
+    const { UI } = context;
+
+    const MY_CSS = `
+        #qrb-wrapper { display:none; position:fixed; inset:0; width:100%; height:100%; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; }
+        #qrb-wrapper.open { display:flex; flex-direction:column; }
+        #qrb-wrapper * { box-sizing:border-box; }
+
+        /* HEADER */
+        .qrb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:10px; flex-wrap:wrap; }
+        .qrb-brand { display:flex; align-items:center; gap:10px; }
+        .qrb-brand-icon { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#2563eb,#9d4edd); display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 0 16px rgba(0,242,254,0.35); border:1px solid rgba(0,242,254,0.35); }
+        .qrb-title { font-size:16px; font-weight:800; color:#fff; letter-spacing:0.3px; }
+        .qrb-title span { background:linear-gradient(90deg,#00f2fe,#9d4edd,#f72585); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+        .qrb-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .qrb-file-pill { font-size:11.5px; font-weight:700; color:#94a3b8; background:#0f1420; border:1px solid #1b2234; padding:6px 10px; border-radius:8px; }
+        .qrb-btn-upload { padding:7px 12px; border-radius:9px; background:linear-gradient(90deg,#00f2fe,#2563eb); border:none; color:#07090e; font-size:12px; font-weight:800; cursor:pointer; transition:0.2s; display:inline-flex; align-items:center; gap:5px; }
+        .qrb-btn-upload:hover { filter:brightness(1.08); }
+        .qrb-btn-sample { padding:7px 12px; border-radius:9px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:#10b981; font-size:12px; font-weight:700; cursor:pointer; transition:0.2s; }
+        .qrb-btn-sample:hover { background:rgba(16,185,129,0.25); color:#fff; }
+        .qrb-close { width:34px; height:34px; border-radius:9px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; transition:0.2s; }
+        .qrb-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
+
+        /* MAIN 50/50 SPLIT */
+        .qrb-main { flex:1; min-height:0; display:grid; grid-template-columns:50% 50%; width:100%; height:100%; overflow:hidden; }
+        @media(max-width:900px) {
+            .qrb-main { grid-template-columns:1fr; grid-template-rows:auto auto; overflow-y:auto; }
+        }
+
+        /* LEFT COLUMN: TRÊN (ĐIỀU KHIỂN + THÔNG TIN) | DƯỚI (KHUNG QR) */
+        .qrb-left {
+            display:flex; flex-direction:column; justify-content:space-between;
+            padding:12px 16px 14px 16px;
+            background:#07090e;
+            border-right:1px solid #1b2234;
+            min-height:0; height:100%; overflow:hidden; gap:10px;
+        }
+        @media(max-width:900px) {
+            .qrb-left { border-right:none; border-bottom:1px solid #1b2234; height:auto; overflow:visible; }
+        }
+
+        .qrb-left-top {
+            flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:2px;
+        }
+
+        .qrb-card { background:#0f1420; border:1px solid #1b2234; border-radius:12px; padding:11px 13px; }
+        .qrb-card-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+        .qrb-card-title { font-size:11.5px; font-weight:800; color:#00f2fe; text-transform:uppercase; letter-spacing:0.5px; }
+
+        .qrb-badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; background:rgba(0,242,254,0.12); color:#00f2fe; border:1px solid rgba(0,242,254,0.3); }
+        .qrb-options-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; align-items:center; }
+        @media(max-width:540px) { .qrb-options-grid { grid-template-columns:1fr; } }
+
+        .qrb-checkbox-wrap { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; border:1px solid #1b2234; background:#07090e; cursor:pointer; user-select:none; }
+        .qrb-checkbox-wrap input { width:16px; height:16px; accent-color:#00f2fe; cursor:pointer; flex-shrink:0; }
+
+        .qrb-select, .qrb-input {
+            width:100%; padding:8px 10px; border-radius:9px; border:1px solid #1b2234;
+            background:#07090e; color:#f1f5f9; font-size:12.5px; outline:none; font-family:inherit;
+        }
+        .qrb-select:focus, .qrb-input:focus { border-color:#00f2fe; }
+
+        .qrb-btn-start {
+            width:100%; margin-top:9px; padding:10px; border-radius:9px; border:none;
+            background:linear-gradient(90deg,#10b981,#059669); color:#fff;
+            font-weight:800; font-size:13px; cursor:pointer; box-shadow:0 0 14px rgba(16,185,129,0.28);
+        }
+        .qrb-btn-start:hover { filter:brightness(1.08); }
+        .qrb-toggle-opt-btn { background:#07090e; border:1px solid #1b2234; color:#94a3b8; padding:3px 9px; border-radius:7px; font-size:11px; font-weight:700; cursor:pointer; }
+        .qrb-toggle-opt-btn:hover { border-color:#00f2fe; color:#00f2fe; }
+
+        /* Ô TẠO MÃ LẺ NHANH */
+        .qrb-single-row { display:flex; gap:8px; align-items:center; }
+        .qrb-btn-clear-single {
+            padding:8px 11px; border-radius:9px; border:1px solid rgba(247,37,133,0.4);
+            background:rgba(247,37,133,0.14); color:#f72585; font-size:11.5px; font-weight:800;
+            cursor:pointer; white-space:nowrap; display:none;
+        }
+        .qrb-btn-clear-single.show { display:inline-block; }
+
+        /* THÔNG TIN SẢN PHẨM */
+        .qrb-info-grid { display:grid; grid-template-columns:1fr 110px; gap:8px; margin-top:8px; }
+        @media(max-width:500px) { .qrb-info-grid { grid-template-columns:1fr; } }
+        .qrb-sub-box { padding:9px 11px; border-radius:9px; background:#07090e; border:1px solid #1b2234; }
+        .qrb-sub-lbl { font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:3px; }
+        .qrb-prod-name { font-size:15px; font-weight:800; color:#fff; line-height:1.35; word-break:break-word; }
+        .qrb-qty-val { font-size:22px; font-weight:900; color:#10b981; text-align:center; line-height:1.1; }
+
+        .qrb-nav-bar { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+        .qrb-nav-btn {
+            padding:10px 12px; border-radius:9px; border:1px solid #1b2234;
+            background:#07090e; color:#e2e8f0; font-size:13.5px; font-weight:800;
+            cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:0.15s;
+        }
+        .qrb-nav-btn:hover:not(:disabled) { border-color:#00f2fe; color:#00f2fe; background:rgba(0,242,254,0.1); }
+        .qrb-nav-btn.primary:not(:disabled) { background:linear-gradient(90deg,#0284c7,#2563eb); border-color:transparent; color:#fff; }
+        .qrb-nav-btn:disabled { opacity:0.35; cursor:not-allowed; }
+
+        /* KHUNG QR BÊN DƯỚI CỘT TRÁI */
+        .qrb-left-bottom { flex-shrink:0; width:100%; padding-top:4px; }
+        .qrb-qr-stage {
+            width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+            background:#ffffff; border-radius:16px; padding:16px 16px 12px 16px;
+            box-shadow:0 12px 35px rgba(0,0,0,0.6), 0 0 22px rgba(0,242,254,0.15);
+            border:2px solid rgba(0,242,254,0.45);
+            touch-action:pan-y;
+        }
+        .qrb-qr-canvas-wrap { display:flex; justify-content:center; align-items:center; min-height:175px; width:100%; }
+        #qrb-canvas { width:195px; height:195px; object-fit:contain; image-rendering:pixelated; display:none; }
+        .qrb-qr-placeholder { color:#64748b; font-size:13px; font-weight:700; text-align:center; padding:20px 10px; line-height:1.45; }
+        .qrb-code-text-box {
+            margin-top:10px; width:100%; padding:7px 12px; border-radius:8px;
+            background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a;
+            font-family:monospace; font-size:15.5px; font-weight:900; text-align:center;
+            word-break:break-all; letter-spacing:0.5px; display:none;
+        }
+        .qrb-qr-sub-actions { display:flex; gap:8px; margin-top:8px; width:100%; }
+        .qrb-mini-btn { flex:1; padding:7px; border-radius:8px; border:1px solid #1b2234; background:#0f1420; color:#94a3b8; font-size:11.5px; font-weight:700; cursor:pointer; }
+        .qrb-mini-btn:hover { border-color:#00f2fe; color:#00f2fe; }
+
+        /* RIGHT COLUMN: BẢNG DANH SÁCH SẢN PHẨM */
+        .qrb-right {
+            display:flex; flex-direction:column; padding:14px 16px;
+            background:#090c14; min-height:0; height:100%; overflow:hidden; gap:10px;
+        }
+        @media(max-width:900px) { .qrb-right { height:auto; overflow:visible; } }
+
+        .qrb-table-header-bar { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+        .qrb-table-wrap { flex:1; min-height:0; overflow:auto; border:1px solid #1b2234; border-radius:12px; background:#0f1420; }
+        .qrb-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+        .qrb-table thead th {
+            position:sticky; top:0; z-index:2;
+            background:#0b0e17; color:#94a3b8; font-size:11px; font-weight:800;
+            text-transform:uppercase; letter-spacing:0.4px; padding:10px; text-align:left;
+            border-bottom:1px solid #1b2234; white-space:nowrap;
+        }
+        .qrb-table td { padding:9px 10px; border-bottom:1px solid #1b2234; color:#e2e8f0; vertical-align:middle; }
+        .qrb-table tbody tr { cursor:pointer; transition:0.12s; }
+        .qrb-table tbody tr:hover { background:rgba(0,242,254,0.06); }
+        .qrb-table tbody tr.active-row { background:rgba(0,242,254,0.16); box-shadow:inset 3px 0 0 #00f2fe; }
+        .qrb-table tbody tr.active-row td { color:#fff; font-weight:700; }
+    `;
+
+    const escapeHtml = (str) => {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+
+    const normText = (str) => String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
+
+    const loadScript = (src) => new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+    });
+
+    const ensureLibraries = async () => {
+        if (typeof window.bwipjs === 'undefined') {
+            await loadScript('https://unpkg.com/bwip-js@3.0.4/dist/bwip-js-min.js');
+        }
+        if (typeof window.XLSX === 'undefined') {
+            try {
+                await loadScript('https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js');
+            } catch (e) {
+                await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+            }
+        }
+    };
+
+    const readCellText = (sheet, r, c) => {
+        const addr = window.XLSX.utils.encode_cell({ r, c });
+        const cell = sheet[addr];
+        if (!cell) return '';
+        if (cell.t === 'n' && typeof cell.v === 'number') {
+            if (cell.w && /[eE]\+/.test(cell.w)) return cell.v.toFixed(0);
+            return (cell.w !== undefined ? String(cell.w) : String(cell.v)).trim();
+        }
+        return String(cell.v !== undefined ? cell.v : (cell.w || '')).trim();
+    };
+
+    const parseExcelWorkbook = (workbook) => {
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        if (!sheet || !sheet['!ref']) throw new Error('File Excel không có dữ liệu!');
+
+        const range = window.XLSX.utils.decode_range(sheet['!ref']);
+        const maxR = range.e.r;
+
+        // Trường hợp 1: A1 = "masanpham"
+        const a1Norm = normText(readCellText(sheet, 0, 0));
+        if (a1Norm === 'masanpham') {
+            const items = [];
+            for (let r = 1; r <= maxR; r++) {
+                const ma = readCellText(sheet, r, 0);
+                const ten = readCellText(sheet, r, 1);
+                const sl = readCellText(sheet, r, 2);
+                if (!ma && !ten) continue;
+                items.push({ code: ma, name: ten || '---', qty: sl || '1', imei: '', status: '' });
+            }
+            return { caseType: 1, items };
+        }
+
+        // Trường hợp 2: Tự dò dòng tiêu đề ở Cột C..E
+        let startRow = 0;
+        for (let r = 0; r <= Math.min(maxR, 25); r++) {
+            const cNorm = normText(readCellText(sheet, r, 2));
+            const eNorm = normText(readCellText(sheet, r, 4));
+            if (cNorm.includes('masanpham') || cNorm === 'masp' || eNorm.includes('imei')) {
+                startRow = r + 1;
+                break;
+            }
+        }
+
+        const items = [];
+        for (let r = startRow; r <= maxR; r++) {
+            const ma = readCellText(sheet, r, 2);
+            const ten = readCellText(sheet, r, 3);
+            const imei = readCellText(sheet, r, 4);
+            const status = readCellText(sheet, r, 5);
+            if (!ma && !imei && !ten) continue;
+            items.push({
+                code: ma,
+                name: ten || '---',
+                qty: '1',
+                imei: imei,
+                status: status || 'Không rõ'
+            });
+        }
+        return { caseType: 2, items };
+    };
+
+    const state = {
+        fileName: '',
+        caseType: 0, // 0 = chưa load, 1 = Mẫu 1, 2 = Mẫu 2
+        rawItems: [],
+        filteredItems: [],
+        useImei: true, // Ở TH2: true = chỉ lấy hàng có IMEI, false = chỉ lấy hàng KHÔNG có IMEI
+        statusFilter: 'ALL',
+        started: false,
+        optionsCollapsed: false,
+        currentIdx: 0,
+        singleCode: '', // Giá trị ô tạo mã lẻ (nếu khác rỗng thì ưu tiên hiển thị QR mã lẻ)
+        tableSearch: ''
+    };
+
+    const downloadSampleExcel = async () => {
+        try {
+            await ensureLibraries();
+            const wb = window.XLSX.utils.book_new();
+            const wsData = [
+                ['masanpham', 'tensanpham', 'soluong'],
+                ['0160319001234', 'iPhone 16 Pro Max 256GB Titan Sa Mạc', 2],
+                ['0160319005678', 'Samsung Galaxy S25 Ultra 512GB', 5]
+            ];
+            const ws = window.XLSX.utils.aoa_to_sheet(wsData);
+            ws['!cols'] = [{ wch: 22 }, { wch: 45 }, { wch: 12 }];
+            ['A2', 'A3'].forEach(addr => { if (ws[addr]) ws[addr].z = '@'; });
+            window.XLSX.utils.book_append_sheet(wb, ws, 'Mau_QR');
+            window.XLSX.writeFile(wb, 'Mau_Tao_QR_Hang_Loat.xlsx');
+            if (UI && UI.showToast) UI.showToast('✅ Đã tải file Excel mẫu!');
+        } catch (err) {
+            alert('❌ Lỗi tải file mẫu: ' + err.message);
+        }
+    };
+
+    const getModeItems = () => {
+        if (state.caseType !== 2) return state.rawItems.slice();
+        return state.rawItems.filter(it => {
+            const hasImei = Boolean(it.imei && it.imei.trim() !== '');
+            return state.useImei ? hasImei : !hasImei;
+        });
+    };
+
+    const applyFilterList = () => {
+        const modeItems = getModeItems();
+        if (state.caseType === 2 && state.statusFilter !== 'ALL') {
+            state.filteredItems = modeItems.filter(it => it.status === state.statusFilter);
+        } else {
+            state.filteredItems = modeItems;
+        }
+        state.currentIdx = 0;
+    };
+
+    const getQrStringForItem = (item) => {
+        if (!item) return '';
+        if (state.caseType === 2) {
+            return state.useImei ? item.imei : item.code;
+        }
+        return item.code;
+    };
+
+    const drawQrOnCanvas = (qrStr) => {
+        const canvas = document.getElementById('qrb-canvas');
+        const placeholder = document.getElementById('qrb-placeholder');
+        const codeBox = document.getElementById('qrb-code-text');
+
+        if (!qrStr) {
+            canvas.style.display = 'none';
+            codeBox.style.display = 'none';
+            placeholder.style.display = 'block';
+            return false;
+        }
+
+        try {
+            placeholder.style.display = 'none';
+            canvas.style.display = 'block';
+            codeBox.style.display = 'block';
+            codeBox.innerText = qrStr;
+
+            window.bwipjs.toCanvas(canvas, {
+                bcid: 'qrcode',
+                text: qrStr,
+                scale: 5,
+                width: 40,
+                height: 40,
+                includetext: false
+            });
+            return true;
+        } catch (err) {
+            canvas.style.display = 'none';
+            codeBox.style.display = 'none';
+            placeholder.style.display = 'block';
+            placeholder.innerText = '❌ Lỗi tạo QR: ' + err.message;
+            return false;
+        }
+    };
+
+    const renderRightTable = () => {
+        const tbody = document.getElementById('qrb-tbody');
+        const countPill = document.getElementById('qrb-table-count');
+        const statusColHead = document.getElementById('qrb-th-status');
+        if (!tbody) return;
+
+        if (statusColHead) statusColHead.style.display = state.caseType === 2 ? '' : 'none';
+
+        const list = state.filteredItems;
+        countPill.innerText = `${list.length} sản phẩm`;
+
+        if (state.rawItems.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:45px 15px; color:#64748b;">Chưa có dữ liệu. Hãy chọn file Excel ở thanh trên cùng.</td></tr>`;
+            return;
+        }
+
+        if (list.length === 0) {
+            const msg = state.caseType === 2
+                ? (state.useImei ? 'Không có sản phẩm nào có IMEI phù hợp bộ lọc.' : 'Không có sản phẩm nào không có IMEI phù hợp bộ lọc.')
+                : 'Không có sản phẩm nào.';
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:45px 15px; color:#64748b;">${msg}</td></tr>`;
+            return;
+        }
+
+        const kw = state.tableSearch.trim().toLowerCase();
+        const isScanningFile = state.started && !state.singleCode;
+
+        tbody.innerHTML = list.map((it, idx) => {
+            if (kw && !`${it.code} ${it.name} ${it.imei} ${it.status}`.toLowerCase().includes(kw)) {
+                return '';
+            }
+            const isActive = isScanningFile && idx === state.currentIdx;
+            const statusTd = state.caseType === 2
+                ? `<td style="color:#f59e0b; font-weight:600; white-space:nowrap;">${escapeHtml(it.status)}</td>`
+                : '';
+
+            return `
+                <tr class="${isActive ? 'active-row' : ''}" data-idx="${idx}">
+                    <td style="color:#64748b; text-align:center; width:44px;">${idx + 1}</td>
+                    <td style="font-family:monospace; color:#00f2fe; white-space:nowrap;">${escapeHtml(it.code || '-')}</td>
+                    <td>${escapeHtml(it.name)}</td>
+                    <td style="font-family:monospace; color:${it.imei ? '#e2e8f0' : '#475569'}; white-space:nowrap;">${escapeHtml(it.imei || '-')}</td>
+                    <td style="text-align:center; font-weight:bold; color:#10b981;">${escapeHtml(it.qty)}</td>
+                    ${statusTd}
+                </tr>
+            `;
+        }).join('');
+
+        tbody.querySelectorAll('tr[data-idx]').forEach(tr => {
+            tr.onclick = () => {
+                if (!state.started) {
+                    if (UI && UI.showToast) UI.showToast('👉 Hãy bấm "🚀 Bắt đầu tạo mã" để bắt đầu quét!');
+                    else alert('Hãy bấm "Bắt đầu tạo mã" trước!');
+                    return;
+                }
+                exitSingleCodeMode();
+                state.currentIdx = parseInt(tr.getAttribute('data-idx'), 10) || 0;
+                renderAllDisplay();
+            };
+        });
+
+        const activeTr = tbody.querySelector('tr.active-row');
+        if (activeTr) {
+            activeTr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    };
+
+    const renderCurrentLeft = () => {
+        const placeholder = document.getElementById('qrb-placeholder');
+        const counterEl = document.getElementById('qrb-counter');
+        const prodNameEl = document.getElementById('qrb-prod-name');
+        const qtyEl = document.getElementById('qrb-qty-val');
+        const statusEl = document.getElementById('qrb-status-chip');
+        const btnPrev = document.getElementById('qrb-btn-prev');
+        const btnNext = document.getElementById('qrb-btn-next');
+        const clearSingleBtn = document.getElementById('qrb-btn-clear-single');
+
+        const isSingle = state.singleCode.trim() !== '';
+        if (clearSingleBtn) clearSingleBtn.classList.toggle('show', isSingle);
+
+        // Chế độ tạo mã lẻ (ưu tiên khi có chữ trong ô mã lẻ)
+        if (isSingle) {
+            drawQrOnCanvas(state.singleCode.trim());
+            counterEl.innerText = 'Mã lẻ';
+            prodNameEl.innerText = `Tạo mã lẻ: ${state.singleCode.trim()}`;
+            qtyEl.innerText = '1';
+            statusEl.style.display = 'inline-block';
+            statusEl.innerText = '⚡ Đang tạo QR lẻ (bấm ✖ Xóa mã lẻ để quay lại file)';
+            btnPrev.disabled = !(state.started && state.currentIdx > 0);
+            btnNext.disabled = !(state.started && state.currentIdx < state.filteredItems.length - 1);
+            return;
+        }
+
+        // Chế độ theo danh sách file Excel
+        if (!state.started || state.filteredItems.length === 0) {
+            drawQrOnCanvas('');
+            placeholder.innerText = state.rawItems.length === 0
+                ? 'Chọn file Excel ở thanh trên cùng hoặc nhập vào ô "Tạo mã lẻ"'
+                : (state.started ? '⚠️ Không có sản phẩm nào phù hợp với chế độ/bộ lọc hiện tại!' : 'Chọn chế độ/lọc ở trên rồi bấm "🚀 Bắt đầu tạo mã"');
+            counterEl.innerText = `0 / ${state.filteredItems.length}`;
+            prodNameEl.innerText = '---';
+            qtyEl.innerText = '0';
+            statusEl.style.display = 'none';
+            btnPrev.disabled = true;
+            btnNext.disabled = true;
+            return;
+        }
+
+        const total = state.filteredItems.length;
+        if (state.currentIdx < 0) state.currentIdx = 0;
+        if (state.currentIdx >= total) state.currentIdx = total - 1;
+
+        const item = state.filteredItems[state.currentIdx];
+        const qrStr = getQrStringForItem(item);
+
+        counterEl.innerText = `${state.currentIdx + 1} / ${total}`;
+        prodNameEl.innerText = item.name || '---';
+        qtyEl.innerText = item.qty || '1';
+
+        if (state.caseType === 2) {
+            statusEl.style.display = 'inline-block';
+            statusEl.innerText = `Trạng thái: ${item.status} • ${state.useImei ? 'IMEI' : 'Mã SP'}`;
+        } else {
+            statusEl.style.display = 'none';
+        }
+
+        btnPrev.disabled = (state.currentIdx <= 0);
+        btnNext.disabled = (state.currentIdx >= total - 1);
+
+        if (!qrStr) {
+            drawQrOnCanvas('');
+            placeholder.innerText = '⚠️ Dòng này không có dữ liệu mã!';
+        } else {
+            drawQrOnCanvas(qrStr);
+        }
+    };
+
+    const renderAllDisplay = () => {
+        renderCurrentLeft();
+        renderRightTable();
+    };
+
+    const exitSingleCodeMode = () => {
+        if (state.singleCode !== '') {
+            state.singleCode = '';
+            const inp = document.getElementById('qrb-single-inp');
+            if (inp) inp.value = '';
+        }
+    };
+
+    const renderSetupPanel = () => {
+        const panel = document.getElementById('qrb-setup-panel');
+        if (state.rawItems.length === 0) {
+            panel.innerHTML = `<div style="font-size:12px; color:#64748b;">Chưa nạp file Excel. Bạn có thể chọn file ở trên hoặc dùng ô <b>Tạo mã lẻ</b> ngay bên dưới.</div>`;
+            return;
+        }
+
+        const withImeiCount = state.rawItems.filter(it => it.imei && it.imei.trim() !== '').length;
+        const noImeiCount = state.rawItems.length - withImeiCount;
+
+        if (state.started && state.optionsCollapsed) {
+            const modeTxt = state.caseType === 1
+                ? `Mẫu 1 (${state.filteredItems.length} SP)`
+                : `Mẫu 2 • ${state.useImei ? 'Theo IMEI' : 'Theo Mã SP'} (${state.filteredItems.length}) • ${state.statusFilter === 'ALL' ? 'Tất cả TT' : state.statusFilter}`;
+            panel.innerHTML = `
+                <div class="qrb-card-head">
+                    <span class="qrb-badge">✅ ${escapeHtml(modeTxt)}</span>
+                    <button type="button" id="qrb-btn-expand-opt" class="qrb-toggle-opt-btn">⚙ Đổi tùy chọn</button>
+                </div>
+            `;
+            document.getElementById('qrb-btn-expand-opt').onclick = () => {
+                state.optionsCollapsed = false;
+                renderSetupPanel();
+            };
+            return;
+        }
+
+        let controlsHtml = '';
+        if (state.caseType === 2) {
+            const modeItems = getModeItems();
+            const statusCountMap = {};
+            modeItems.forEach(it => {
+                const st = it.status || 'Không rõ';
+                statusCountMap[st] = (statusCountMap[st] || 0) + 1;
+            });
+            if (state.statusFilter !== 'ALL' && !statusCountMap[state.statusFilter]) {
+                state.statusFilter = 'ALL';
+            }
+            const statusOpts = Object.keys(statusCountMap).map(st =>
+                `<option value="${escapeHtml(st)}">${escapeHtml(st)} (${statusCountMap[st]})</option>`
+            ).join('');
+
+            controlsHtml = `
+                <div class="qrb-options-grid">
+                    <label class="qrb-checkbox-wrap">
+                        <input type="checkbox" id="qrb-cb-imei" ${state.useImei ? 'checked' : ''}>
+                        <div>
+                            <div style="font-size:12px; font-weight:800; color:#fff;">Kiểm kê theo IMEI (${withImeiCount})</div>
+                            <div style="font-size:10.5px; color:#94a3b8;">Bỏ tick = Mã SP không IMEI (${noImeiCount})</div>
+                        </div>
+                    </label>
+                    <div>
+                        <div style="font-size:10.5px; font-weight:700; color:#94a3b8; margin-bottom:4px;">Lọc Trạng thái:</div>
+                        <select id="qrb-status-filter" class="qrb-select">
+                            <option value="ALL">Tất cả trạng thái (${modeItems.length})</option>
+                            ${statusOpts}
+                        </select>
+                    </div>
+                </div>
+            `;
+        }
+
+        panel.innerHTML = `
+            <div class="qrb-card-head">
+                <span class="qrb-badge">✅ ${state.caseType === 1 ? `Mẫu 1 (${state.rawItems.length} dòng)` : `Mẫu 2: ${withImeiCount} có IMEI • ${noImeiCount} không IMEI`}</span>
+                ${state.started ? `<button type="button" id="qrb-btn-collapse-opt" class="qrb-toggle-opt-btn">▲ Thu gọn</button>` : ''}
+            </div>
+            ${controlsHtml}
+            <button type="button" id="qrb-btn-start" class="qrb-btn-start">
+                ${state.started ? '🔄 ÁP DỤNG & TẠO LẠI TỪ ĐẦU' : '🚀 BẮT ĐẦU TẠO MÃ'}
+            </button>
+        `;
+
+        if (document.getElementById('qrb-btn-collapse-opt')) {
+            document.getElementById('qrb-btn-collapse-opt').onclick = () => {
+                state.optionsCollapsed = true;
+                renderSetupPanel();
+            };
+        }
+
+        const cbImei = document.getElementById('qrb-cb-imei');
+        if (cbImei) {
+            cbImei.onchange = (e) => {
+                state.useImei = e.target.checked;
+                state.statusFilter = 'ALL';
+                applyFilterList();
+                renderSetupPanel();
+                renderAllDisplay();
+            };
+        }
+
+        const stFilter = document.getElementById('qrb-status-filter');
+        if (stFilter) {
+            stFilter.value = state.statusFilter;
+            stFilter.onchange = (e) => {
+                state.statusFilter = e.target.value;
+                applyFilterList();
+                renderAllDisplay();
+            };
+        }
+
+        document.getElementById('qrb-btn-start').onclick = () => {
+            exitSingleCodeMode();
+            applyFilterList();
+            state.started = true;
+            state.optionsCollapsed = true;
+            renderSetupPanel();
+            renderAllDisplay();
+        };
+    };
+
+    const goPrev = () => {
+        if (!state.started || state.currentIdx <= 0) return;
+        exitSingleCodeMode();
+        state.currentIdx--;
+        renderAllDisplay();
+    };
+
+    const goNext = () => {
+        if (!state.started || state.currentIdx >= state.filteredItems.length - 1) return;
+        exitSingleCodeMode();
+        state.currentIdx++;
+        renderAllDisplay();
+    };
+
+    const runTool = async () => {
+        let wrapper = document.getElementById('qrb-wrapper');
+        if (!wrapper) {
+            wrapper = document.createElement('div');
+            wrapper.id = 'qrb-wrapper';
+            wrapper.innerHTML = `
+                <div class="qrb-header">
+                    <div class="qrb-brand">
+                        <div class="qrb-brand-icon">📱</div>
+                        <div class="qrb-title">Tạo QR <span>Hàng Loạt!</span></div>
+                    </div>
+                    <div class="qrb-header-actions">
+                        <span class="qrb-file-pill" id="qrb-file-name">Chưa chọn file</span>
+                        <label for="qrb-file-input" class="qrb-btn-upload">📂 Chọn file Excel</label>
+                        <input type="file" id="qrb-file-input" accept=".xlsx,.xls,.csv" style="display:none;">
+                        <button type="button" id="qrb-btn-sample" class="qrb-btn-sample">📥 Tải Excel mẫu</button>
+                        <button type="button" id="qrb-btn-close" class="qrb-close" title="Đóng">✕</button>
+                    </div>
+                </div>
+
+                <div class="qrb-main">
+                    <!-- BÊN TRÁI 50%: TRÊN (CẤU HÌNH, MÃ LẺ, THÔNG TIN, NÚT) | DƯỚI (KHUNG QR) -->
+                    <div class="qrb-left">
+                        <div class="qrb-left-top">
+                            <div class="qrb-card" id="qrb-setup-panel"></div>
+
+                            <div class="qrb-card">
+                                <div class="qrb-card-head" style="margin-bottom:7px;">
+                                    <span class="qrb-card-title">✏️ Tạo mã lẻ nhanh (không theo file)</span>
+                                </div>
+                                <div class="qrb-single-row">
+                                    <input type="text" id="qrb-single-inp" class="qrb-input" placeholder="Gõ hoặc dán mã SP / IMEI để tạo QR ngay...">
+                                    <button type="button" id="qrb-btn-clear-single" class="qrb-btn-clear-single">✖ Xóa mã lẻ</button>
+                                </div>
+                            </div>
+
+                            <div class="qrb-card">
+                                <div class="qrb-card-head">
+                                    <span class="qrb-card-title">📦 Thông tin sản phẩm</span>
+                                    <span class="qrb-badge" id="qrb-counter">0 / 0</span>
+                                </div>
+
+                                <div class="qrb-info-grid">
+                                    <div class="qrb-sub-box">
+                                        <div class="qrb-sub-lbl">Tên sản phẩm</div>
+                                        <div class="qrb-prod-name" id="qrb-prod-name">---</div>
+                                    </div>
+                                    <div class="qrb-sub-box">
+                                        <div class="qrb-sub-lbl" style="text-align:center;">Số lượng</div>
+                                        <div class="qrb-qty-val" id="qrb-qty-val">0</div>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top:8px;">
+                                    <span class="qrb-badge" id="qrb-status-chip" style="display:none; background:rgba(245,158,11,0.14); color:#f59e0b; border-color:rgba(245,158,11,0.35);"></span>
+                                </div>
+
+                                <div class="qrb-nav-bar">
+                                    <button type="button" id="qrb-btn-prev" class="qrb-nav-btn" disabled>⬅ Trước (←)</button>
+                                    <button type="button" id="qrb-btn-next" class="qrb-nav-btn primary" disabled>Sau (→) ➡</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KHUNG QR CỐ ĐỊNH Ở PHÍA DƯỚI BÊN TRÁI -->
+                        <div class="qrb-left-bottom">
+                            <div class="qrb-qr-stage" id="qrb-touch-area">
+                                <div class="qrb-qr-canvas-wrap">
+                                    <canvas id="qrb-canvas"></canvas>
+                                    <div class="qrb-qr-placeholder" id="qrb-placeholder">Chọn file Excel ở thanh trên cùng hoặc nhập vào ô "Tạo mã lẻ"</div>
+                                </div>
+                                <div class="qrb-code-text-box" id="qrb-code-text"></div>
+                            </div>
+                            <div class="qrb-qr-sub-actions">
+                                <button type="button" id="qrb-btn-copy" class="qrb-mini-btn">📋 Copy mã</button>
+                                <button type="button" id="qrb-btn-dl" class="qrb-mini-btn">📸 Tải ảnh QR này</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BÊN PHẢI 50%: BẢNG HIỂN THỊ DANH SÁCH SẢN PHẨM -->
+                    <div class="qrb-right">
+                        <div class="qrb-table-header-bar">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span class="qrb-card-title" style="font-size:13px;">📋 Danh sách sản phẩm</span>
+                                <span class="qrb-badge" id="qrb-table-count">0 sản phẩm</span>
+                            </div>
+                            <input type="text" id="qrb-table-search" class="qrb-input" style="width:240px;" placeholder="🔍 Lọc nhanh trong bảng...">
+                        </div>
+
+                        <div class="qrb-table-wrap">
+                            <table class="qrb-table">
+                                <thead>
+                                    <tr>
+                                        <th style="text-align:center;">STT</th>
+                                        <th>Mã sản phẩm</th>
+                                        <th>Tên sản phẩm</th>
+                                        <th>IMEI</th>
+                                        <th style="text-align:center;">Số lượng</th>
+                                        <th id="qrb-th-status" style="display:none;">Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="qrb-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(wrapper);
+
+            document.getElementById('qrb-btn-close').onclick = () => wrapper.classList.remove('open');
+            document.getElementById('qrb-btn-sample').onclick = downloadSampleExcel;
+            document.getElementById('qrb-btn-prev').onclick = goPrev;
+            document.getElementById('qrb-btn-next').onclick = goNext;
+
+            // Nạp file Excel
+            document.getElementById('qrb-file-input').onchange = async (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                try {
+                    if (UI && UI.showToast) UI.showToast('⏳ Đang đọc file Excel...');
+                    await ensureLibraries();
+                    const buf = await file.arrayBuffer();
+                    const wb = window.XLSX.read(buf, { type: 'array' });
+                    const parsed = parseExcelWorkbook(wb);
+
+                    if (!parsed.items || parsed.items.length === 0) {
+                        alert('⚠️ Không tìm thấy dòng dữ liệu hợp lệ nào trong file!');
+                        return;
+                    }
+
+                    state.fileName = file.name;
+                    state.caseType = parsed.caseType;
+                    state.rawItems = parsed.items;
+                    state.statusFilter = 'ALL';
+                    state.started = false;
+                    state.optionsCollapsed = false;
+                    state.currentIdx = 0;
+
+                    if (parsed.caseType === 2) {
+                        const hasAnyImei = parsed.items.some(it => it.imei && it.imei.trim() !== '');
+                        state.useImei = hasAnyImei;
+                    } else {
+                        state.useImei = false;
+                    }
+
+                    applyFilterList();
+                    document.getElementById('qrb-file-name').innerText = `📄 ${file.name}`;
+                    renderSetupPanel();
+                    renderAllDisplay();
+                } catch (err) {
+                    alert('❌ Lỗi đọc file Excel: ' + err.message);
+                } finally {
+                    e.target.value = '';
+                }
+            };
+
+            // Ô tạo mã lẻ nhanh (gõ tới đâu tạo tới đó)
+            const singleInp = document.getElementById('qrb-single-inp');
+            singleInp.oninput = (e) => {
+                state.singleCode = e.target.value;
+                renderAllDisplay();
+            };
+            document.getElementById('qrb-btn-clear-single').onclick = () => {
+                exitSingleCodeMode();
+                renderAllDisplay();
+            };
+
+            // Tìm nhanh trong bảng bên phải
+            document.getElementById('qrb-table-search').oninput = (e) => {
+                state.tableSearch = e.target.value;
+                renderRightTable();
+            };
+
+            // Copy & Tải ảnh QR
+            document.getElementById('qrb-btn-copy').onclick = () => {
+                const txt = document.getElementById('qrb-code-text').innerText;
+                if (!txt || document.getElementById('qrb-code-text').style.display === 'none') {
+                    return UI && UI.showToast ? UI.showToast('Chưa có mã!') : alert('Chưa có mã!');
+                }
+                if (UI && UI.copyToClipboard) UI.copyToClipboard(txt, 'Mã QR');
+                else navigator.clipboard?.writeText(txt);
+            };
+
+            document.getElementById('qrb-btn-dl').onclick = () => {
+                const canvas = document.getElementById('qrb-canvas');
+                if (canvas.style.display === 'none') {
+                    return UI && UI.showToast ? UI.showToast('Chưa có mã QR để tải!') : alert('Chưa có mã!');
+                }
+                const txt = document.getElementById('qrb-code-text').innerText || 'QR';
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `QR_${txt.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            };
+
+            // Vuốt trái/phải trên khung QR cho điện thoại
+            let touchStartX = 0;
+            const touchArea = document.getElementById('qrb-touch-area');
+            touchArea.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+            }, { passive: true });
+            touchArea.addEventListener('touchend', (e) => {
+                if (e.changedTouches.length === 1) {
+                    const diffX = e.changedTouches[0].clientX - touchStartX;
+                    if (diffX < -45) goNext();
+                    else if (diffX > 45) goPrev();
+                }
+            }, { passive: true });
+
+            // Phím tắt mũi tên Trái / Phải
+            if (!window._qrbKeyListenerBound) {
+                window._qrbKeyListenerBound = true;
+                document.addEventListener('keydown', (e) => {
+                    const w = document.getElementById('qrb-wrapper');
+                    if (!w || !w.classList.contains('open')) return;
+                    const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+                    if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+                    else if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+                });
+            }
+
+            renderSetupPanel();
+            renderAllDisplay();
+        }
+
+        wrapper.classList.add('open');
+        try { await ensureLibraries(); } catch (e) {}
+    };
+
+    return {
+        name: 'QR Hàng Loạt',
+        icon: `<svg viewBox="0 0 24 24"><path d="M3 3h6v6H3V3zm2 2v2h2V5H5zm8-2h6v6h-6V3zm2 2v2h2V5h-2zM3 13h6v6H3v-6zm2 2v2h2v-2H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-6-3h2v2h-2v-2zm3 3h2v3h-2v-3zm-3 3h2v3h-2v-3z" fill="white"/></svg>`,
+        bgColor: '#2563eb',
+        css: MY_CSS,
+        action: runTool
+    };
+});
