@@ -1,10 +1,10 @@
 /*
-   MODULE: ĐỌC SÁCH ĐỈNH CAO (E-READER PRO)
+   MODULE: ĐỌC SÁCH EPUB PRO (HỖ TRỢ DUY NHẤT .EPUB)
    - 2 Nguồn: Kho mặc định (Drive Admin) & Drive cá nhân (OAuth2 ThuVienSach)
-   - Đọc đa định dạng: EPUB, PDF, DOCX, TXT, MD, HTML, FB2
-   - Đề xuất tự động Convert PDF/DOCX sang EPUB & lưu trực tiếp lên Drive cá nhân
-   - Highlight 4 màu + Ghi chú, Bookmark, Mục lục, Tìm kiếm, Nghe sách (TTS), 5 chế độ E-Ink/Dark/Sepia
-   - Lưu vị trí đọc & đồng bộ Cloud lên sheet DocSach_User
+   - Hiệu ứng lật trang sách 3D khi vuốt tay hoặc bấm mũi tên
+   - Đồng bộ vị trí đọc đa thiết bị theo timestamp updatedAt
+   - Thống kê hành trình đọc sách chi tiết (Streak, Biểu đồ 7 ngày, Thời gian từng sách)
+   - Highlight 4 màu + Ghi chú, Bookmark, Mục lục, Tìm kiếm, Nghe sách TTS, 5 chế độ E-Ink/Dark/Sepia
 */
 ((context) => {
     // ⚠️ DÁN LINK WEB APP GAS ĐỌC SÁCH VÀO ĐÂY:
@@ -31,8 +31,6 @@
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
 
-    const escapeXml = (str) => escapeHtml(str);
-
     const loadScript = (src) => new Promise((resolve, reject) => {
         if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
         const s = document.createElement('script');
@@ -51,27 +49,12 @@
         }
     };
 
-    const ensurePdfLib = async () => {
-        if (typeof window.pdfjsLib === 'undefined') {
-            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-            if (window.pdfjsLib) {
-                window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            }
-        }
-    };
-
-    const ensureMammothLib = async () => {
-        if (typeof window.mammoth === 'undefined') {
-            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
-        }
-    };
-
     const THEMES = {
-        light:  { name: 'Trắng sáng',   bg: '#ffffff', text: '#1e293b', link: '#0284c7', border: '#e2e8f0', filter: 'none' },
-        sepia:  { name: 'Giấy sách',    bg: '#f5ecd9', text: '#433422', link: '#8b4513', border: '#dfd0b4', filter: 'sepia(0.28) contrast(0.97)' },
-        eink:   { name: 'E-Ink',        bg: '#eae6df', text: '#1a1a1a', link: '#333333', border: '#cfc9be', filter: 'grayscale(1) contrast(1.06) brightness(0.94)' },
-        green:  { name: 'Xanh dịu mắt', bg: '#cce8cf', text: '#1e3a24', link: '#0f5132', border: '#add5b2', filter: 'hue-rotate(60deg) brightness(0.93)' },
-        dark:   { name: 'Ban đêm',      bg: '#0b0e17', text: '#cbd5e1', link: '#38bdf8', border: '#1b2234', filter: 'invert(0.92) hue-rotate(180deg)' }
+        light: { name: 'Trắng sáng',   bg: '#ffffff', text: '#1e293b', link: '#0284c7' },
+        sepia: { name: 'Giấy sách',    bg: '#f5ecd9', text: '#433422', link: '#8b4513' },
+        eink:  { name: 'E-Ink',        bg: '#eae6df', text: '#1a1a1a', link: '#333333' },
+        green: { name: 'Xanh dịu mắt', bg: '#cce8cf', text: '#1e3a24', link: '#0f5132' },
+        dark:  { name: 'Ban đêm',      bg: '#0b0e17', text: '#cbd5e1', link: '#38bdf8' }
     };
 
     const HL_COLORS = [
@@ -101,17 +84,17 @@
         .ds-close { width:34px; height:34px; border-radius:9px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; }
         .ds-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
 
-        /* LIBRARY VIEW */
+        /* LIBRARY & JOURNEY VIEW */
         #ds-lib-view { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
-        .ds-lib-toolbar { flex-shrink:0; padding:12px 18px; background:#090c14; border-bottom:1px solid #1b2234; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+        .ds-lib-toolbar { flex-shrink:0; padding:10px 18px; background:#090c14; border-bottom:1px solid #1b2234; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
         .ds-lib-tabs { display:flex; gap:6px; flex-wrap:wrap; }
         .ds-lib-tab { padding:7px 12px; border-radius:9px; border:1px solid #1b2234; background:#0f1420; color:#94a3b8; font-size:12px; font-weight:700; cursor:pointer; }
         .ds-lib-tab.active { background:rgba(0,242,254,0.14); border-color:#00f2fe; color:#00f2fe; }
         .ds-input { padding:8px 12px; border-radius:9px; border:1px solid #1b2234; background:#07090e; color:#f1f5f9; font-size:12.5px; outline:none; }
         .ds-input:focus { border-color:#00f2fe; }
 
-        .ds-stats-strip { flex-shrink:0; padding:8px 18px; background:#0b0e17; border-bottom:1px solid #1b2234; font-size:12px; color:#94a3b8; display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
-        .ds-stats-strip b { color:#00f2fe; }
+        .ds-epub-notice { flex-shrink:0; padding:7px 18px; background:rgba(0,242,254,0.06); border-bottom:1px solid #1b2234; font-size:11.5px; color:#94a3b8; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+        .ds-epub-notice b { color:#00f2fe; }
 
         .ds-books-scroll { flex:1; min-height:0; overflow-y:auto; padding:18px; }
         .ds-books-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:16px; width:100%; }
@@ -130,6 +113,17 @@
         .ds-prog-track { width:100%; height:4px; border-radius:4px; background:#1b2234; overflow:hidden; }
         .ds-prog-fill { height:100%; background:linear-gradient(90deg,#00f2fe,#10b981); }
 
+        /* JOURNEY STATS DASHBOARD */
+        .ds-journey-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:16px; }
+        .ds-journey-kpi { background:#0f1420; border:1px solid #1b2234; border-radius:14px; padding:16px; text-align:center; }
+        .ds-journey-kpi-val { font-size:28px; font-weight:900; line-height:1.15; margin-bottom:4px; }
+        .ds-journey-kpi-lbl { font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; }
+        .ds-journey-panel { background:#0f1420; border:1px solid #1b2234; border-radius:14px; padding:16px; margin-bottom:16px; }
+        .ds-bar-chart { display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; align-items:end; height:140px; padding-top:20px; border-bottom:1px solid #1b2234; }
+        .ds-bar-col { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; }
+        .ds-bar-fill { width:100%; max-width:34px; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#00f2fe,#2563eb); transition:height 0.3s; min-height:4px; }
+        .ds-timeline-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px; border-radius:12px; background:#07090e; border:1px solid #1b2234; margin-bottom:8px; flex-wrap:wrap; }
+
         /* READER VIEW */
         #ds-reader-view { display:none; flex:1; min-height:0; flex-direction:column; position:relative; overflow:hidden; }
         #ds-reader-view.active { display:flex; }
@@ -138,28 +132,36 @@
         .ds-reader-title { font-size:13px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:120px; }
         .ds-reader-tools { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 
-        .ds-convert-banner { flex-shrink:0; display:none; justify-content:space-between; align-items:center; gap:10px; padding:9px 16px; background:linear-gradient(90deg,rgba(245,158,11,0.16),rgba(0,242,254,0.12)); border-bottom:1px solid rgba(245,158,11,0.35); flex-wrap:wrap; font-size:12.5px; }
-        .ds-convert-banner.show { display:flex; }
-
         .ds-tts-bar { flex-shrink:0; display:none; justify-content:center; align-items:center; gap:10px; padding:8px 14px; background:#0f1420; border-bottom:1px solid #1b2234; flex-wrap:wrap; font-size:12px; }
         .ds-tts-bar.show { display:flex; }
 
-        .ds-reader-stage { flex:1; min-height:0; position:relative; width:100%; overflow:hidden; display:flex; justify-content:center; align-items:stretch; }
-        #ds-epub-area { width:100%; height:100%; position:relative; }
-        #ds-epub-nav-prev, #ds-epub-nav-next { position:absolute; top:0; bottom:0; width:44px; background:transparent; border:none; color:rgba(148,163,184,0.35); font-size:22px; cursor:pointer; z-index:5; transition:0.15s; }
+        .ds-reader-stage { flex:1; min-height:0; position:relative; width:100%; overflow:hidden; display:flex; justify-content:center; align-items:stretch; perspective:1800px; }
+        #ds-epub-area { width:100%; height:100%; position:relative; overflow:hidden; }
+        #ds-epub-nav-prev, #ds-epub-nav-next { position:absolute; top:0; bottom:0; width:44px; background:transparent; border:none; color:rgba(148,163,184,0.35); font-size:22px; cursor:pointer; z-index:6; transition:0.15s; }
         #ds-epub-nav-prev { left:0; } #ds-epub-nav-next { right:0; }
         #ds-epub-nav-prev:hover, #ds-epub-nav-next:hover { background:rgba(0,242,254,0.08); color:#00f2fe; }
 
-        #ds-pdf-area { width:100%; height:100%; overflow:auto; padding:16px; display:none; flex-direction:column; align-items:center; gap:12px; }
-        #ds-docx-area { width:100%; height:100%; overflow-y:auto; padding:26px 8%; display:none; line-height:1.75; }
-        #ds-docx-area img { height:auto; border-radius:8px; }
+        /* 3D PAGE FLIP SHEET (HIỆU ỨNG LẬT TRANG SÁCH THẬT) */
+        #ds-flip-sheet {
+            display:none; position:absolute; top:0; bottom:0; left:0; width:100%; z-index:12;
+            pointer-events:none; transform-style:preserve-3d; backface-visibility:hidden;
+            box-shadow:0 0 35px rgba(0,0,0,0.45);
+        }
+        #ds-flip-sheet::after {
+            content:''; position:absolute; inset:0;
+            background:linear-gradient(90deg, rgba(0,0,0,0.22) 0%, rgba(255,255,255,0.22) 12%, rgba(0,0,0,0.03) 55%, rgba(0,0,0,0.18) 100%);
+        }
+        .ds-spine-shadow {
+            position:absolute; top:0; bottom:0; left:0; width:18px; pointer-events:none; z-index:4;
+            background:linear-gradient(90deg, rgba(0,0,0,0.16), transparent);
+        }
 
         .ds-warmth-overlay { position:absolute; inset:0; pointer-events:none; z-index:15; background:rgba(255,147,41,0); transition:0.15s; }
 
         .ds-reader-bottom { flex-shrink:0; display:flex; align-items:center; gap:12px; padding:8px 16px; background:#0b0e17; border-top:1px solid #1b2234; font-size:12px; z-index:20; }
         .ds-scrubber { flex:1; accent-color:#00f2fe; cursor:pointer; }
 
-        /* SIDEBAR DRAWER (TOC / BOOKMARKS / HIGHLIGHTS / SEARCH) */
+        /* SIDEBAR DRAWER */
         #ds-drawer { display:none; position:absolute; top:0; right:0; bottom:0; width:360px; background:#0b0e17; border-left:1px solid #1b2234; z-index:30; flex-direction:column; box-shadow:-15px 0 40px rgba(0,0,0,0.7); }
         @media(max-width:500px) { #ds-drawer { width:100%; } }
         #ds-drawer.open { display:flex; }
@@ -190,9 +192,21 @@
         @keyframes ds-spin { 100% { transform:rotate(360deg); } }
     `;
 
+    const defaultStatsObj = () => ({
+        totalMinutes: 0,
+        dailyGoalMinutes: 20,
+        streakDays: 0,
+        bestStreak: 0,
+        lastReadDate: '',
+        dailyMinutes: {},
+        pagesRead: 0,
+        completedIds: [],
+        bookMinutes: {}
+    });
+
     const state = {
         userId: 'guest_local',
-        libTab: 'all', // all | default | personal | reading | fav
+        libTab: 'all', // all | default | personal | reading | fav | journey
         searchQuery: '',
         defaultBooks: [],
         personalBooks: [],
@@ -202,36 +216,38 @@
             progress: {},
             highlights: {},
             bookmarks: {},
-            stats: { totalMinutes: 0, streakDays: 0, lastReadDate: '', completedIds: [] }
+            stats: defaultStatsObj()
         },
         prefs: {
             theme: 'sepia',
             fontFamily: 'Georgia, serif',
             fontSize: 18,
             lineHeight: 1.65,
-            flow: 'paginated', // paginated | scrolled
+            flow: 'paginated',
             warmth: 0
         },
-        currentBook: null, // { id, name, ext, source, rawBuffer }
+        currentBook: null,
         epubBook: null,
         epubRendition: null,
         epubToc: [],
         currentCfi: '',
         currentPct: 0,
-        pdfDoc: null,
-        pdfPage: 1,
-        pdfScale: 1.3,
-        docxHtml: '',
         drawerTab: 'toc',
         selectionPending: null,
         readTimer: null,
         ttsSpeaking: false,
-        ttsRate: 1.0
+        ttsRate: 1.0,
+        isFlipping: false
     };
 
-    const getPrefsKey = () => `ds_reader_prefs_${state.userId}`;
-    const getLocalStateKey = () => `ds_reader_state_${state.userId}`;
+    const getPrefsKey = () => `ds_epub_prefs_${state.userId}`;
+    const getLocalStateKey = () => `ds_epub_state_${state.userId}`;
     const getCoverKey = (id) => `ds_cover_${id}`;
+
+    const getTodayKey = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
 
     const loadLocalPrefs = () => {
         try {
@@ -249,13 +265,17 @@
     const loadLocalUserState = () => {
         try {
             const s = JSON.parse(localStorage.getItem(getLocalStateKey()) || 'null');
-            if (s) state.userState = Object.assign(state.userState, s);
+            if (s) {
+                state.userState = Object.assign(state.userState, s);
+                state.userState.stats = Object.assign(defaultStatsObj(), state.userState.stats || {});
+            }
         } catch (e) {}
     };
 
-    const callGAS = async (payload) => {
+    const callGAS = async (payload, keepalive = false) => {
         const res = await fetch(READER_API_URL, {
             method: 'POST',
+            keepalive: keepalive,
             body: JSON.stringify(Object.assign({ actorUser: state.userId }, payload))
         });
         const txt = await res.text();
@@ -264,15 +284,53 @@
     };
 
     let syncTimeout = null;
-    const syncUserStateToCloud = (immediate = false) => {
+    const syncUserStateToCloud = (immediate = false, keepalive = false) => {
         saveLocalUserState();
         if (state.userId === 'guest_local') return;
         if (syncTimeout) clearTimeout(syncTimeout);
         const run = () => {
-            callGAS({ action: 'save_user_state', state: state.userState }).catch(() => {});
+            callGAS({ action: 'save_user_state', state: state.userState }, keepalive)
+                .then(res => {
+                    if (res && res.status === 'success' && res.progress) {
+                        state.userState.progress = res.progress;
+                        saveLocalUserState();
+                    }
+                })
+                .catch(() => {});
         };
         if (immediate) run();
-        else syncTimeout = setTimeout(run, 1200);
+        else syncTimeout = setTimeout(run, 800);
+    };
+
+    const mergeCloudState = (cloudState) => {
+        if (!cloudState) return;
+        // Hợp nhất Progress theo timestamp updatedAt mới nhất giữa 2 thiết bị
+        const localProg = state.userState.progress || {};
+        const cloudProg = cloudState.progress || {};
+        const mergedProg = Object.assign({}, localProg);
+        Object.keys(cloudProg).forEach(bid => {
+            const c = cloudProg[bid];
+            const l = mergedProg[bid];
+            if (!l || (Number(c.updatedAt) || 0) > (Number(l.updatedAt) || 0)) {
+                mergedProg[bid] = c;
+            }
+        });
+
+        state.userState.favorites = Array.isArray(cloudState.favorites) ? cloudState.favorites : state.userState.favorites;
+        state.userState.progress = mergedProg;
+        state.userState.highlights = Object.assign({}, state.userState.highlights, cloudState.highlights || {});
+        state.userState.bookmarks = Object.assign({}, state.userState.bookmarks, cloudState.bookmarks || {});
+
+        if (cloudState.stats) {
+            const cs = Object.assign(defaultStatsObj(), cloudState.stats);
+            const ls = state.userState.stats || defaultStatsObj();
+            cs.totalMinutes = Math.max(cs.totalMinutes || 0, ls.totalMinutes || 0);
+            cs.pagesRead = Math.max(cs.pagesRead || 0, ls.pagesRead || 0);
+            cs.bestStreak = Math.max(cs.bestStreak || 0, ls.bestStreak || 0);
+            cs.completedIds = Array.from(new Set([...(cs.completedIds || []), ...(ls.completedIds || [])]));
+            state.userState.stats = cs;
+        }
+        saveLocalUserState();
     };
 
     const showLoading = (msg) => {
@@ -346,13 +404,11 @@
 
         const list = [];
         (res.files || []).forEach(f => {
-            const idx = f.name.lastIndexOf('.');
-            const ext = idx !== -1 ? f.name.substring(idx + 1).toLowerCase() : '';
-            if (['epub', 'pdf', 'docx', 'txt', 'md', 'html', 'htm', 'fb2'].includes(ext)) {
+            if (f.name && f.name.toLowerCase().endsWith('.epub')) {
                 list.push({
                     id: f.id,
                     name: f.name,
-                    ext: ext,
+                    ext: 'epub',
                     mimeType: f.mimeType,
                     size: parseInt(f.size || 0, 10),
                     category: 'Drive cá nhân',
@@ -363,37 +419,174 @@
         state.personalBooks = list;
     };
 
-    const uploadPersonalBookBlob = async (fileOrBlob, fileName) => {
+    const uploadPersonalBookFile = async (file) => {
         const gds = getDriveService();
         if (!gds || !gds.hasValidToken()) {
             const ok = await connectPersonalDrive();
-            if (!ok) throw new Error('Cần kết nối Google Drive để lưu sách!');
+            if (!ok) throw new Error('Cần kết nối Google Drive để tải sách lên!');
         }
         if (typeof gds.uploadFile === 'function') {
-            return await gds.uploadFile(fileOrBlob, 'ThuVienSach', fileName);
+            return await gds.uploadFile(file, 'ThuVienSach', file.name);
         }
         const folderId = await ensurePersonalBookFolder();
-        return await gds.uploadFileToFolder(fileOrBlob, folderId, fileName);
+        return await gds.uploadFileToFolder(file, folderId, file.name);
     };
 
-    const renderStatsStrip = () => {
-        const el = document.getElementById('ds-stats-strip');
-        if (!el) return;
-        const st = state.userState.stats || {};
-        const totalBooks = state.defaultBooks.length + state.personalBooks.length;
-        const favCount = (state.userState.favorites || []).length;
-        el.innerHTML = `
-            <span>📚 Kho sách: <b>${totalBooks}</b></span>
-            <span>❤️ Yêu thích: <b>${favCount}</b></span>
-            <span>⏱️ Đã đọc: <b>${st.totalMinutes || 0} phút</b></span>
-            <span>🔥 Chuỗi ngày đọc: <b>${st.streakDays || 0} ngày</b></span>
+    const renderJourneyDashboard = (container) => {
+        const st = state.userState.stats || defaultStatsObj();
+        const allBooks = [...state.defaultBooks, ...state.personalBooks];
+        const bookMap = new Map(allBooks.map(b => [b.id, b]));
+
+        const totalMin = st.totalMinutes || 0;
+        const hrs = Math.floor(totalMin / 60);
+        const mins = totalMin % 60;
+        const timeText = hrs > 0 ? `${hrs}g ${mins}p` : `${mins} phút`;
+
+        const todayKey = getTodayKey();
+        const todayMin = (st.dailyMinutes && st.dailyMinutes[todayKey]) || 0;
+        const goalMin = st.dailyGoalMinutes || 20;
+        const goalPct = Math.min(100, Math.round((todayMin / goalMin) * 100));
+
+        const completedCount = (st.completedIds || []).length;
+        const readingIds = Object.keys(state.userState.progress || {}).filter(id => {
+            const p = state.userState.progress[id];
+            return p && p.pct > 0 && !(st.completedIds || []).includes(id);
+        });
+
+        let totalHighlights = 0;
+        Object.values(state.userState.highlights || {}).forEach(arr => { totalHighlights += (arr ? arr.length : 0); });
+
+        // 7 ngày gần nhất
+        const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const last7 = [];
+        let maxDayMin = goalMin;
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const val = (st.dailyMinutes && st.dailyMinutes[k]) || 0;
+            if (val > maxDayMin) maxDayMin = val;
+            last7.push({ label: i === 0 ? 'Nay' : dayNames[d.getDay()], val, key: k });
+        }
+
+        const barsHtml = last7.map(item => {
+            const hPct = Math.round((item.val / Math.max(1, maxDayMin)) * 100);
+            return `
+                <div class="ds-bar-col">
+                    <div style="font-size:10px; color:${item.val > 0 ? '#00f2fe' : '#64748b'}; font-weight:700;">${item.val}p</div>
+                    <div class="ds-bar-fill" style="height:${Math.max(4, hPct)}%;"></div>
+                    <div style="font-size:11px; color:#94a3b8; font-weight:700;">${item.label}</div>
+                </div>
+            `;
+        }).join('');
+
+        // Dòng thời gian các sách đã & đang đọc
+        const progEntries = Object.keys(state.userState.progress || {})
+            .map(id => ({ id, prog: state.userState.progress[id], book: bookMap.get(id) }))
+            .filter(x => x.book)
+            .sort((a, b) => (b.prog.updatedAt || 0) - (a.prog.updatedAt || 0));
+
+        const timelineHtml = progEntries.length === 0
+            ? `<div style="color:#64748b; text-align:center; padding:25px;">Bạn chưa mở cuốn sách nào. Hãy chọn một cuốn sách để bắt đầu hành trình!</div>`
+            : progEntries.map(entry => {
+                const { id, prog, book } = entry;
+                const isDone = (st.completedIds || []).includes(id) || (prog.pct >= 98);
+                const bMin = (st.bookMinutes && st.bookMinutes[id]) || 0;
+                const hlCount = (state.userState.highlights[id] || []).length;
+                const bmCount = (state.userState.bookmarks[id] || []).length;
+                const cleanTitle = book.name.replace(/\.epub$/i, '');
+                const lastStr = prog.updatedAt ? new Date(prog.updatedAt).toLocaleString('vi-VN') : '';
+
+                return `
+                    <div class="ds-timeline-item">
+                        <div style="flex:1; min-width:200px;">
+                            <div style="font-size:14px; font-weight:800; color:#fff; margin-bottom:4px;">
+                                ${isDone ? '🏆' : '📖'} ${escapeHtml(cleanTitle)}
+                            </div>
+                            <div style="font-size:11.5px; color:#94a3b8; display:flex; gap:12px; flex-wrap:wrap;">
+                                <span>Tiến độ: <b style="color:${isDone ? '#10b981' : '#00f2fe'};">${prog.pct || 0}%</b></span>
+                                <span>Thời gian: <b style="color:#f59e0b;">${bMin} phút</b></span>
+                                <span>Highlight: <b>${hlCount}</b> • Dấu trang: <b>${bmCount}</b></span>
+                                ${lastStr ? `<span>Gần nhất: ${escapeHtml(lastStr)}</span>` : ''}
+                            </div>
+                        </div>
+                        <button type="button" class="ds-btn primary ds-journey-open" data-id="${escapeHtml(id)}" data-src="${escapeHtml(book.source)}">Đọc tiếp ➡</button>
+                    </div>
+                `;
+            }).join('');
+
+        container.innerHTML = `
+            <div class="ds-journey-kpi-grid">
+                <div class="ds-journey-kpi">
+                    <div class="ds-journey-kpi-val" style="color:#00f2fe;">${timeText}</div>
+                    <div class="ds-journey-kpi-lbl">⏱️ Tổng thời gian đọc</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:6px;">Hôm nay: <b>${todayMin}/${goalMin} phút (${goalPct}%)</b></div>
+                </div>
+                <div class="ds-journey-kpi">
+                    <div class="ds-journey-kpi-val" style="color:#f59e0b;">${st.streakDays || 0} ngày</div>
+                    <div class="ds-journey-kpi-lbl">🔥 Chuỗi đọc liên tiếp</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:6px;">Kỷ lục: <b>${st.bestStreak || st.streakDays || 0} ngày</b></div>
+                </div>
+                <div class="ds-journey-kpi">
+                    <div class="ds-journey-kpi-val" style="color:#10b981;">${completedCount}</div>
+                    <div class="ds-journey-kpi-lbl">🏆 Sách hoàn thành</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:6px;">Đang đọc: <b>${readingIds.length} cuốn</b></div>
+                </div>
+                <div class="ds-journey-kpi">
+                    <div class="ds-journey-kpi-val" style="color:#c084fc;">${st.pagesRead || 0}</div>
+                    <div class="ds-journey-kpi-lbl">📄 Tổng trang đã lật</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:6px;">Tổng Highlight: <b>${totalHighlights}</b></div>
+                </div>
+            </div>
+
+            <div class="ds-journey-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                    <b style="font-size:13px; color:#00f2fe; text-transform:uppercase;">📊 Thói quen đọc 7 ngày gần nhất</b>
+                    <div style="font-size:12px; color:#94a3b8; display:flex; align-items:center; gap:6px;">
+                        <span>Mục tiêu ngày:</span>
+                        <select id="ds-goal-sel" class="ds-input" style="padding:4px 8px;">
+                            <option value="10" ${goalMin === 10 ? 'selected' : ''}>10 phút</option>
+                            <option value="20" ${goalMin === 20 ? 'selected' : ''}>20 phút</option>
+                            <option value="30" ${goalMin === 30 ? 'selected' : ''}>30 phút</option>
+                            <option value="60" ${goalMin === 60 ? 'selected' : ''}>60 phút</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ds-bar-chart">${barsHtml}</div>
+            </div>
+
+            <div class="ds-journey-panel">
+                <b style="display:block; font-size:13px; color:#FFD700; text-transform:uppercase; margin-bottom:12px;">🗓️ Nhật ký hành trình đọc từng cuốn sách</b>
+                ${timelineHtml}
+            </div>
         `;
+
+        document.getElementById('ds-goal-sel').onchange = (e) => {
+            state.userState.stats.dailyGoalMinutes = parseInt(e.target.value, 10) || 20;
+            syncUserStateToCloud();
+            renderJourneyDashboard(container);
+        };
+        container.querySelectorAll('.ds-journey-open').forEach(btn => {
+            btn.onclick = () => {
+                const id = btn.getAttribute('data-id');
+                const src = btn.getAttribute('data-src');
+                const bookObj = (src === 'personal' ? state.personalBooks : state.defaultBooks).find(x => x.id === id);
+                if (bookObj) openBook(bookObj);
+            };
+        });
     };
 
     const renderLibraryGrid = () => {
-        renderStatsStrip();
+        const scrollWrap = document.getElementById('ds-books-scroll');
+        if (!scrollWrap) return;
+
+        if (state.libTab === 'journey') {
+            renderJourneyDashboard(scrollWrap);
+            return;
+        }
+
+        scrollWrap.innerHTML = `<div class="ds-books-grid" id="ds-books-grid"></div>`;
         const grid = document.getElementById('ds-books-grid');
-        if (!grid) return;
 
         let all = [...state.defaultBooks, ...state.personalBooks];
         if (state.libTab === 'default') all = state.defaultBooks.slice();
@@ -408,8 +601,8 @@
             grid.innerHTML = `
                 <div style="grid-column:1/-1; text-align:center; padding:50px 20px;">
                     <div style="font-size:40px; margin-bottom:10px;">☁️</div>
-                    <div style="font-size:15px; font-weight:800; color:#fff; margin-bottom:8px;">Kết nối Google Drive cá nhân để quản lý tủ sách riêng</div>
-                    <p style="font-size:12.5px; color:#94a3b8; margin-bottom:16px;">Bạn có thể tải sách từ máy lên Drive cá nhân hoặc lưu sách đã convert từ PDF/Word.</p>
+                    <div style="font-size:15px; font-weight:800; color:#fff; margin-bottom:8px;">Kết nối Google Drive cá nhân để thêm & đọc sách của riêng bạn</div>
+                    <p style="font-size:12.5px; color:#94a3b8; margin-bottom:16px;">📌 Lưu ý: Hệ thống chỉ hỗ trợ tải lên định dạng sách <b>.EPUB</b>.</p>
                     <button type="button" id="ds-btn-conn-inline" class="ds-btn primary">☁️ Kết nối Google Drive ngay</button>
                 </div>
             `;
@@ -425,7 +618,7 @@
         }
 
         if (all.length === 0) {
-            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:50px 20px; color:#64748b;">Không tìm thấy cuốn sách nào.</div>`;
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:50px 20px; color:#64748b;">Không tìm thấy cuốn sách .EPUB nào.</div>`;
             return;
         }
 
@@ -443,12 +636,12 @@
             const pct = prog ? Math.round(prog.pct || 0) : 0;
             const cachedCover = localStorage.getItem(getCoverKey(b.id));
             const bgGrad = coverGradients[idx % coverGradients.length];
-            const cleanTitle = b.name.replace(/\.[^.]+$/, '');
+            const cleanTitle = b.name.replace(/\.epub$/i, '');
 
             return `
                 <div class="ds-book-card" data-id="${escapeHtml(b.id)}" data-source="${escapeHtml(b.source)}">
                     <div class="ds-cover-box" style="background:${bgGrad};">
-                        <span class="ds-ext-tag">${escapeHtml(b.ext)}</span>
+                        <span class="ds-ext-tag">EPUB</span>
                         <button type="button" class="ds-fav-btn" data-fav="${escapeHtml(b.id)}" title="Yêu thích">${isFav ? '❤️' : '🤍'}</button>
                         ${cachedCover ? `<img class="ds-cover-img" src="${cachedCover}">` : `<div class="ds-cover-fallback">${escapeHtml(cleanTitle)}</div>`}
                     </div>
@@ -473,7 +666,7 @@
                 const i = state.userState.favorites.indexOf(id);
                 if (i === -1) state.userState.favorites.push(id);
                 else state.userState.favorites.splice(i, 1);
-                syncUserStateToCloud();
+                syncUserStateToCloud(true);
                 renderLibraryGrid();
             };
         });
@@ -495,7 +688,7 @@
             const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(bookObj.id)}?alt=media`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            if (!res.ok) throw new Error('Không tải được file từ Google Drive!');
+            if (!res.ok) throw new Error('Không tải được file EPUB từ Google Drive!');
             return await res.arrayBuffer();
         }
 
@@ -507,137 +700,6 @@
         return bytes.buffer;
     };
 
-    // Chuyển danh sách chương { title, htmlBody } thành file .EPUB chuẩn bằng JSZip
-    const buildEpubBlob = async (bookTitle, chapters) => {
-        await ensureEpubLibs();
-        const zip = new window.JSZip();
-        zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
-        zip.folder('META-INF').file('container.xml',
-            `<?xml version="1.0" encoding="UTF-8"?>
-            <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-                <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
-            </container>`
-        );
-
-        const oebps = zip.folder('OEBPS');
-        oebps.file('styles.css', `body { font-family: Georgia, serif; line-height: 1.7; padding: 10px; } h1, h2 { margin-top: 1em; } p { margin: 0.7em 0; text-align: justify; }`);
-
-        let manifest = `<item id="css" href="styles.css" media-type="text/css"/>\n<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>\n`;
-        let spine = '';
-        let navMap = '';
-
-        chapters.forEach((ch, idx) => {
-            const num = idx + 1;
-            const fileName = `ch_${num}.xhtml`;
-            manifest += `<item id="ch${num}" href="${fileName}" media-type="application/xhtml+xml"/>\n`;
-            spine += `<itemref idref="ch${num}"/>\n`;
-            navMap += `<navPoint id="navPoint-${num}" playOrder="${num}"><navLabel><text>${escapeXml(ch.title)}</text></navLabel><content src="${fileName}"/></navPoint>\n`;
-
-            oebps.file(fileName,
-                `<?xml version="1.0" encoding="utf-8"?>
-                <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
-                <html xmlns="http://www.w3.org/1999/xhtml">
-                <head><title>${escapeXml(ch.title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
-                <body><h2>${escapeXml(ch.title)}</h2>${ch.htmlBody}</body>
-                </html>`
-            );
-        });
-
-        const uid = 'ds_' + Date.now();
-        oebps.file('content.opf',
-            `<?xml version="1.0" encoding="utf-8"?>
-            <package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="2.0">
-                <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-                    <dc:title>${escapeXml(bookTitle)}</dc:title>
-                    <dc:language>vi</dc:language>
-                    <dc:identifier id="BookId">${uid}</dc:identifier>
-                </metadata>
-                <manifest>${manifest}</manifest>
-                <spine toc="ncx">${spine}</spine>
-            </package>`
-        );
-
-        oebps.file('toc.ncx',
-            `<?xml version="1.0" encoding="UTF-8"?>
-            <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-                <head><meta name="dtb:uid" content="${uid}"/></head>
-                <docTitle><text>${escapeXml(bookTitle)}</text></docTitle>
-                <navMap>${navMap}</navMap>
-            </ncx>`
-        );
-
-        return await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' });
-    };
-
-    const splitTextIntoChapters = (rawText, title) => {
-        const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-        const chapters = [];
-        let curTitle = 'Phần 1';
-        let curParas = [];
-        let wordAcc = 0;
-
-        const flush = () => {
-            if (curParas.length === 0) return;
-            chapters.push({
-                title: curTitle,
-                htmlBody: curParas.map(p => `<p>${escapeXml(p)}</p>`).join('\n')
-            });
-            curParas = [];
-            wordAcc = 0;
-        };
-
-        lines.forEach(line => {
-            const trimmed = line.trim();
-            if (!trimmed) return;
-            const isHeading = /^(chương|phần|chapter|part)\s+\d+/i.test(trimmed) && trimmed.length < 80;
-            if (isHeading && curParas.length > 0) {
-                flush();
-                curTitle = trimmed;
-            } else {
-                curParas.push(trimmed);
-                wordAcc += trimmed.length;
-                if (wordAcc > 18000) {
-                    flush();
-                    curTitle = `Phần ${chapters.length + 1}`;
-                }
-            }
-        });
-        flush();
-
-        if (chapters.length === 0) chapters.push({ title: title, htmlBody: '<p>(Nội dung trống)</p>' });
-        return chapters;
-    };
-
-    const convertTextFormatToEpubBuffer = async (arrayBuffer, ext, bookTitle) => {
-        const text = new TextDecoder('utf-8').decode(arrayBuffer);
-        let chapters = [];
-
-        if (ext === 'fb2') {
-            const doc = new DOMParser().parseFromString(text, 'text/xml');
-            const sections = Array.from(doc.querySelectorAll('body > section'));
-            if (sections.length > 0) {
-                sections.forEach((sec, idx) => {
-                    const t = sec.querySelector('title')?.textContent.trim() || `Chương ${idx + 1}`;
-                    const ps = Array.from(sec.querySelectorAll('p')).map(p => `<p>${escapeXml(p.textContent)}</p>`).join('\n');
-                    chapters.push({ title: t, htmlBody: ps || '<p></p>' });
-                });
-            } else {
-                chapters = splitTextIntoChapters(doc.body ? doc.body.textContent : text, bookTitle);
-            }
-        } else if (ext === 'html' || ext === 'htm') {
-            const doc = new DOMParser().parseFromString(text, 'text/html');
-            chapters = splitTextIntoChapters(doc.body ? doc.body.innerText : text, bookTitle);
-        } else if (ext === 'md') {
-            const cleaned = text.replace(/^#+\s*/gm, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1');
-            chapters = splitTextIntoChapters(cleaned, bookTitle);
-        } else {
-            chapters = splitTextIntoChapters(text, bookTitle);
-        }
-
-        const blob = await buildEpubBlob(bookTitle, chapters);
-        return await blob.arrayBuffer();
-    };
-
     const cleanupReaderInstance = () => {
         if (window.speechSynthesis) window.speechSynthesis.cancel();
         state.ttsSpeaking = false;
@@ -645,11 +707,7 @@
         if (state.readTimer) { clearInterval(state.readTimer); state.readTimer = null; }
         if (state.epubRendition) { try { state.epubRendition.destroy(); } catch (e) {} state.epubRendition = null; }
         if (state.epubBook) { try { state.epubBook.destroy(); } catch (e) {} state.epubBook = null; }
-        state.pdfDoc = null;
-        state.docxHtml = '';
         document.getElementById('ds-epub-area').innerHTML = '';
-        document.getElementById('ds-pdf-area').innerHTML = '';
-        document.getElementById('ds-docx-area').innerHTML = '';
         document.getElementById('ds-sel-popover').classList.remove('open');
         document.getElementById('ds-drawer').classList.remove('open');
         document.getElementById('ds-appear-panel').classList.remove('open');
@@ -662,7 +720,6 @@
         if (stage) stage.style.background = th.bg;
         if (warmEl) warmEl.style.background = `rgba(255, 145, 35, ${state.prefs.warmth * 0.38})`;
 
-        // EPUB theme
         if (state.epubRendition) {
             state.epubRendition.themes.register('custom', {
                 body: {
@@ -671,7 +728,7 @@
                     'font-family': `${state.prefs.fontFamily} !important`,
                     'font-size': `${state.prefs.fontSize}px !important`,
                     'line-height': `${state.prefs.lineHeight} !important`,
-                    padding: '10px 18px !important'
+                    padding: '10px 20px !important'
                 },
                 'p, div, span, li': {
                     color: `${th.text} !important`,
@@ -683,51 +740,88 @@
             state.epubRendition.themes.select('custom');
             state.epubRendition.themes.fontSize(`${state.prefs.fontSize}px`);
         }
-
-        // DOCX theme
-        const docxEl = document.getElementById('ds-docx-area');
-        if (docxEl && docxEl.style.display !== 'none') {
-            docxEl.style.background = th.bg;
-            docxEl.style.color = th.text;
-            docxEl.style.fontFamily = state.prefs.fontFamily;
-            docxEl.style.fontSize = `${state.prefs.fontSize}px`;
-            docxEl.style.lineHeight = state.prefs.lineHeight;
-        }
-
-        // PDF theme filter
-        const pdfEl = document.getElementById('ds-pdf-area');
-        if (pdfEl && pdfEl.style.display !== 'none') {
-            pdfEl.style.background = th.bg;
-            pdfEl.querySelectorAll('canvas').forEach(c => { c.style.filter = th.filter; });
-        }
     };
 
-    const startReadingClock = () => {
+    // Hiệu ứng lật trang sách 3D chân thực
+    const triggerPageFlip3D = (direction) => {
+        if (!state.epubRendition || state.isFlipping) return;
+        if (state.prefs.flow !== 'paginated') {
+            if (direction === 'next') state.epubRendition.next();
+            else state.epubRendition.prev();
+            return;
+        }
+
+        const sheet = document.getElementById('ds-flip-sheet');
+        const th = THEMES[state.prefs.theme] || THEMES.sepia;
+        state.isFlipping = true;
+
+        sheet.style.background = th.bg;
+        sheet.style.display = 'block';
+        sheet.style.transition = 'none';
+        sheet.style.opacity = '1';
+
+        if (direction === 'next') {
+            sheet.style.transformOrigin = 'left center';
+            sheet.style.transform = 'rotateY(0deg)';
+            void sheet.offsetWidth;
+            sheet.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease';
+            sheet.style.transform = 'rotateY(-165deg)';
+            sheet.style.opacity = '0.2';
+            state.epubRendition.next();
+        } else {
+            sheet.style.transformOrigin = 'left center';
+            sheet.style.transform = 'rotateY(-150deg)';
+            sheet.style.opacity = '0.35';
+            void sheet.offsetWidth;
+            sheet.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease';
+            sheet.style.transform = 'rotateY(0deg)';
+            sheet.style.opacity = '0.05';
+            state.epubRendition.prev();
+        }
+
+        setTimeout(() => {
+            sheet.style.display = 'none';
+            state.isFlipping = false;
+        }, 370);
+    };
+
+    const startReadingClock = (bookId) => {
         if (state.readTimer) clearInterval(state.readTimer);
-        const todayStr = new Date().toISOString().slice(0, 10);
-        if (!state.userState.stats) state.userState.stats = { totalMinutes: 0, streakDays: 0, lastReadDate: '', completedIds: [] };
-        if (state.userState.stats.lastReadDate !== todayStr) {
-            state.userState.stats.streakDays = (state.userState.stats.streakDays || 0) + 1;
-            state.userState.stats.lastReadDate = todayStr;
+        if (!state.userState.stats) state.userState.stats = defaultStatsObj();
+        const st = state.userState.stats;
+        const todayKey = getTodayKey();
+
+        if (st.lastReadDate !== todayKey) {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+            st.streakDays = (st.lastReadDate === yKey) ? (st.streakDays || 0) + 1 : 1;
+            if (st.streakDays > (st.bestStreak || 0)) st.bestStreak = st.streakDays;
+            st.lastReadDate = todayKey;
             syncUserStateToCloud();
         }
+
         state.readTimer = setInterval(() => {
-            state.userState.stats.totalMinutes = (state.userState.stats.totalMinutes || 0) + 1;
+            const tKey = getTodayKey();
+            st.totalMinutes = (st.totalMinutes || 0) + 1;
+            if (!st.dailyMinutes) st.dailyMinutes = {};
+            st.dailyMinutes[tKey] = (st.dailyMinutes[tKey] || 0) + 1;
+            if (!st.bookMinutes) st.bookMinutes = {};
+            st.bookMinutes[bookId] = (st.bookMinutes[bookId] || 0) + 1;
             syncUserStateToCloud();
         }, 60000);
     };
 
-    const openEpubReader = async (bookObj, arrayBuffer) => {
+    const openEpubReader = async (bookObj, arrayBuffer, restoredCfi) => {
         await ensureEpubLibs();
-        document.getElementById('ds-epub-area').style.display = 'block';
-        document.getElementById('ds-pdf-area').style.display = 'none';
-        document.getElementById('ds-docx-area').style.display = 'none';
-        document.getElementById('ds-convert-banner').classList.remove('show');
-
         const epubArea = document.getElementById('ds-epub-area');
-        epubArea.innerHTML = `<div id="ds-epub-mount" style="width:100%; height:100%;"></div>
+        epubArea.innerHTML = `
+            <div class="ds-spine-shadow"></div>
+            <div id="ds-epub-mount" style="width:100%; height:100%;"></div>
+            <div id="ds-flip-sheet"></div>
             <button type="button" id="ds-epub-nav-prev">‹</button>
-            <button type="button" id="ds-epub-nav-next">›</button>`;
+            <button type="button" id="ds-epub-nav-next">›</button>
+        `;
 
         state.epubBook = window.ePub(arrayBuffer);
         state.epubRendition = state.epubBook.renderTo('ds-epub-mount', {
@@ -737,14 +831,70 @@
             spread: 'none'
         });
 
-        // Khôi phục vị trí đọc gần nhất
-        const savedProg = state.userState.progress[bookObj.id];
-        const startTarget = (savedProg && savedProg.loc) ? savedProg.loc : undefined;
-        await state.epubRendition.display(startTarget);
-
+        await state.epubRendition.display(restoredCfi || undefined);
         applyThemeStylesToReader();
 
-        // Tải mục lục + ảnh bìa
+        // Gắn vuốt ngón tay lật trang 3D theo thời gian thực bên trong iframe sách
+        state.epubRendition.hooks.content.register((contents) => {
+            const doc = contents.document;
+            const win = contents.window;
+            let startX = 0, startY = 0, isSwiping = false, lastDx = 0;
+
+            doc.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                lastDx = 0;
+                isSwiping = false;
+            }, { passive: true });
+
+            doc.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 1 || state.prefs.flow !== 'paginated') return;
+                if (win.getSelection && win.getSelection().toString().trim() !== '') return;
+
+                const dx = e.touches[0].clientX - startX;
+                const dy = e.touches[0].clientY - startY;
+                if (!isSwiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+                    isSwiping = true;
+                }
+                if (isSwiping) {
+                    lastDx = dx;
+                    const sheet = document.getElementById('ds-flip-sheet');
+                    const th = THEMES[state.prefs.theme] || THEMES.sepia;
+                    const stageW = document.getElementById('ds-reader-stage').clientWidth || 360;
+                    const ratio = Math.max(-1, Math.min(1, dx / stageW));
+                    sheet.style.background = th.bg;
+                    sheet.style.display = 'block';
+                    sheet.style.transition = 'none';
+                    sheet.style.opacity = '0.96';
+                    sheet.style.transformOrigin = 'left center';
+                    const deg = ratio < 0 ? ratio * 155 : (-155 + ratio * 155);
+                    sheet.style.transform = `rotateY(${deg}deg)`;
+                }
+            }, { passive: true });
+
+            doc.addEventListener('touchend', () => {
+                if (!isSwiping) return;
+                const sheet = document.getElementById('ds-flip-sheet');
+                sheet.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+                if (lastDx < -45) {
+                    sheet.style.transform = 'rotateY(-170deg)';
+                    sheet.style.opacity = '0.15';
+                    state.epubRendition.next();
+                } else if (lastDx > 45) {
+                    sheet.style.transform = 'rotateY(0deg)';
+                    sheet.style.opacity = '0.1';
+                    state.epubRendition.prev();
+                } else {
+                    sheet.style.transform = lastDx < 0 ? 'rotateY(0deg)' : 'rotateY(-170deg)';
+                    sheet.style.opacity = '0';
+                }
+                setTimeout(() => { sheet.style.display = 'none'; }, 290);
+                isSwiping = false;
+            }, { passive: true });
+        });
+
+        // Tải mục lục + lưu ảnh bìa
         state.epubBook.loaded.navigation.then(nav => {
             state.epubToc = nav && nav.toc ? nav.toc : [];
         }).catch(() => { state.epubToc = []; });
@@ -763,7 +913,7 @@
             }).catch(() => {});
         }).catch(() => {});
 
-        // Áp dụng các Highlight đã lưu
+        // Áp dụng Highlight đã lưu
         const savedHls = state.userState.highlights[bookObj.id] || [];
         savedHls.forEach(hl => {
             try {
@@ -774,7 +924,7 @@
             } catch (e) {}
         });
 
-        // Tạo chỉ mục vị trí để tính chính xác % trang
+        // Tạo chỉ mục vị trí để tính % chính xác
         state.epubBook.ready.then(() => state.epubBook.locations.generate(1200)).then(() => {
             if (state.currentCfi) {
                 const pct = Math.round((state.epubBook.locations.percentageFromCfi(state.currentCfi) || 0) * 100);
@@ -782,6 +932,7 @@
             }
         }).catch(() => {});
 
+        let isFirstRelocate = true;
         state.epubRendition.on('relocated', (location) => {
             if (!location || !location.start) return;
             state.currentCfi = location.start.cfi;
@@ -792,6 +943,18 @@
                 pct = Math.round(location.start.percentage * 100);
             }
             updateProgressBar(pct);
+
+            if (!isFirstRelocate) {
+                if (!state.userState.stats) state.userState.stats = defaultStatsObj();
+                state.userState.stats.pagesRead = (state.userState.stats.pagesRead || 0) + 1;
+                if (pct >= 98 && !(state.userState.stats.completedIds || []).includes(bookObj.id)) {
+                    if (!state.userState.stats.completedIds) state.userState.stats.completedIds = [];
+                    state.userState.stats.completedIds.push(bookObj.id);
+                    if (UI && UI.showToast) UI.showToast('🏆 Chúc mừng! Bạn đã hoàn thành cuốn sách này!');
+                }
+            }
+            isFirstRelocate = false;
+
             state.userState.progress[bookObj.id] = {
                 loc: location.start.cfi,
                 pct: pct,
@@ -800,7 +963,6 @@
             syncUserStateToCloud();
         });
 
-        // Bôi đen chữ để Highlight / Ghi chú / Tra cứu
         state.epubRendition.on('selected', (cfiRange, contents) => {
             const sel = contents.window.getSelection();
             const text = sel ? sel.toString().trim() : '';
@@ -822,152 +984,8 @@
             document.getElementById('ds-appear-panel').classList.remove('open');
         });
 
-        document.getElementById('ds-epub-nav-prev').onclick = () => state.epubRendition.prev();
-        document.getElementById('ds-epub-nav-next').onclick = () => state.epubRendition.next();
-    };
-
-    const renderPdfPage = async (pageNum) => {
-        if (!state.pdfDoc) return;
-        const total = state.pdfDoc.numPages;
-        pageNum = Math.max(1, Math.min(total, pageNum));
-        state.pdfPage = pageNum;
-
-        const pdfArea = document.getElementById('ds-pdf-area');
-        pdfArea.innerHTML = `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center;">
-            <button type="button" id="ds-pdf-prev" class="ds-btn">⬅ Trang trước</button>
-            <span style="font-size:12.5px; font-weight:bold;">Trang ${pageNum} / ${total}</span>
-            <button type="button" id="ds-pdf-next" class="ds-btn">Trang sau ➡</button>
-            <button type="button" id="ds-pdf-zm" class="ds-btn">➖</button>
-            <button type="button" id="ds-pdf-zp" class="ds-btn">➕</button>
-        </div>
-        <canvas id="ds-pdf-canvas" style="border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.4);"></canvas>`;
-
-        const page = await state.pdfDoc.getPage(pageNum);
-        const viewport = page.getViewport({ scale: state.pdfScale });
-        const canvas = document.getElementById('ds-pdf-canvas');
-        const ctx = canvas.getContext('2d');
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
-        ctx.scale(dpr, dpr);
-        await page.render({ canvasContext: ctx, viewport }).promise;
-
-        applyThemeStylesToReader();
-        const pct = Math.round((pageNum / total) * 100);
-        updateProgressBar(pct);
-        state.userState.progress[state.currentBook.id] = { loc: pageNum, pct: pct, updatedAt: Date.now() };
-        syncUserStateToCloud();
-
-        document.getElementById('ds-pdf-prev').onclick = () => { if (pageNum > 1) renderPdfPage(pageNum - 1); };
-        document.getElementById('ds-pdf-next').onclick = () => { if (pageNum < total) renderPdfPage(pageNum + 1); };
-        document.getElementById('ds-pdf-zm').onclick = () => { state.pdfScale = Math.max(0.6, state.pdfScale - 0.2); renderPdfPage(pageNum); };
-        document.getElementById('ds-pdf-zp').onclick = () => { state.pdfScale = Math.min(2.6, state.pdfScale + 0.2); renderPdfPage(pageNum); };
-    };
-
-    const openPdfReader = async (bookObj, arrayBuffer) => {
-        await ensurePdfLib();
-        document.getElementById('ds-epub-area').style.display = 'none';
-        document.getElementById('ds-docx-area').style.display = 'none';
-        document.getElementById('ds-pdf-area').style.display = 'flex';
-        document.getElementById('ds-convert-banner').classList.add('show');
-        document.getElementById('ds-convert-msg').innerText = '📄 Đang mở file PDF — Bạn có muốn convert sang sách (.epub) và lưu lên Drive cá nhân để chỉnh font & Highlight?';
-
-        state.pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const saved = state.userState.progress[bookObj.id];
-        const startPage = (saved && typeof saved.loc === 'number') ? saved.loc : 1;
-        await renderPdfPage(startPage);
-    };
-
-    const openDocxReader = async (bookObj, arrayBuffer) => {
-        await ensureMammothLib();
-        document.getElementById('ds-epub-area').style.display = 'none';
-        document.getElementById('ds-pdf-area').style.display = 'none';
-        const docxEl = document.getElementById('ds-docx-area');
-        docxEl.style.display = 'block';
-        document.getElementById('ds-convert-banner').classList.add('show');
-        document.getElementById('ds-convert-msg').innerText = '📝 Đang mở file Word (.docx) — Bạn có muốn convert sang sách (.epub) và lưu lên Drive cá nhân để dùng Highlight & lật trang?';
-
-        const result = await window.mammoth.convertToHtml({ arrayBuffer });
-        state.docxHtml = result.value || '<p>(Tài liệu trống)</p>';
-        docxEl.innerHTML = state.docxHtml;
-        applyThemeStylesToReader();
-
-        const saved = state.userState.progress[bookObj.id];
-        if (saved && typeof saved.loc === 'number') {
-            setTimeout(() => { docxEl.scrollTop = saved.loc; }, 60);
-        }
-        docxEl.onscroll = () => {
-            const maxS = Math.max(1, docxEl.scrollHeight - docxEl.clientHeight);
-            const pct = Math.round((docxEl.scrollTop / maxS) * 100);
-            updateProgressBar(pct);
-            state.userState.progress[bookObj.id] = { loc: docxEl.scrollTop, pct: pct, updatedAt: Date.now() };
-            syncUserStateToCloud();
-        };
-    };
-
-    const convertCurrentPdfOrDocxAndSaveToDrive = async () => {
-        const b = state.currentBook;
-        if (!b || !b.rawBuffer) return;
-
-        const gds = getDriveService();
-        if (!gds || !gds.hasValidToken()) {
-            const ok = await connectPersonalDrive();
-            if (!ok) return;
-        }
-
-        try {
-            showLoading('✨ Đang phân tích & chuyển đổi sang định dạng sách (.epub)...');
-            const cleanTitle = b.name.replace(/\.[^.]+$/, '');
-            let chapters = [];
-
-            if (b.ext === 'docx') {
-                await ensureMammothLib();
-                const res = await window.mammoth.convertToHtml({ arrayBuffer: b.rawBuffer });
-                const tempDoc = new DOMParser().parseFromString(res.value || '', 'text/html');
-                chapters = splitTextIntoChapters(tempDoc.body.innerText || '', cleanTitle);
-            } else if (b.ext === 'pdf') {
-                await ensurePdfLib();
-                const pdf = await window.pdfjsLib.getDocument({ data: b.rawBuffer.slice(0) }).promise;
-                let fullText = '';
-                for (let p = 1; p <= pdf.numPages; p++) {
-                    showLoading(`✨ Đang trích xuất văn bản PDF (${p}/${pdf.numPages})...`);
-                    const page = await pdf.getPage(p);
-                    const tc = await page.getTextContent();
-                    fullText += tc.items.map(it => it.str).join(' ') + '\n\n';
-                }
-                if (fullText.trim().length < 30) {
-                    hideLoading();
-                    return alert('⚠️ File PDF này là dạng ảnh scan không có lớp chữ, không thể chuyển thành sách chữ!');
-                }
-                chapters = splitTextIntoChapters(fullText, cleanTitle);
-            }
-
-            showLoading('📦 Đang đóng gói file EPUB chuẩn...');
-            const epubBlob = await buildEpubBlob(cleanTitle, chapters);
-            const newFileName = `${cleanTitle}.epub`;
-
-            showLoading('☁️ Đang lưu file EPUB lên Google Drive cá nhân của bạn...');
-            const uploaded = await uploadPersonalBookBlob(epubBlob, newFileName);
-
-            await loadPersonalDriveBooks();
-            const newBookObj = state.personalBooks.find(x => x.id === uploaded.id) || {
-                id: uploaded.id, name: newFileName, ext: 'epub', size: epubBlob.size, category: 'Drive cá nhân', source: 'personal'
-            };
-
-            const buf = await epubBlob.arrayBuffer();
-            cleanupReaderInstance();
-            state.currentBook = Object.assign({}, newBookObj, { rawBuffer: buf });
-            document.getElementById('ds-reader-title').innerText = cleanTitle;
-            await openEpubReader(state.currentBook, buf);
-            startReadingClock();
-            hideLoading();
-            if (UI && UI.showToast) UI.showToast('✅ Đã convert & lưu lên Drive cá nhân!');
-        } catch (err) {
-            hideLoading();
-            alert('❌ Lỗi chuyển đổi: ' + (err?.message || err));
-        }
+        document.getElementById('ds-epub-nav-prev').onclick = () => triggerPageFlip3D('prev');
+        document.getElementById('ds-epub-nav-next').onclick = () => triggerPageFlip3D('next');
     };
 
     const updateProgressBar = (pct) => {
@@ -980,30 +998,36 @@
 
     const openBook = async (bookObj) => {
         try {
-            showLoading(`📖 Đang mở sách "${bookObj.name}"...`);
-            const buf = await fetchBookArrayBuffer(bookObj);
+            showLoading(`📖 Đang mở sách & đồng bộ vị trí đọc...`);
+
+            // Kiểm tra vị trí mới nhất trên Cloud trước khi mở để đồng bộ tức thì giữa nhiều thiết bị
+            const [buf, cloudRes] = await Promise.all([
+                fetchBookArrayBuffer(bookObj),
+                state.userId !== 'guest_local' ? callGAS({ action: 'get_user_state' }).catch(() => null) : Promise.resolve(null)
+            ]);
+
+            if (cloudRes && cloudRes.status === 'success' && cloudRes.state) {
+                mergeCloudState(cloudRes.state);
+            }
+
+            const savedProg = state.userState.progress[bookObj.id];
+            const restoredCfi = (savedProg && savedProg.loc) ? savedProg.loc : null;
 
             cleanupReaderInstance();
             state.currentBook = Object.assign({}, bookObj, { rawBuffer: buf });
 
             document.getElementById('ds-lib-view').style.display = 'none';
             document.getElementById('ds-reader-view').classList.add('active');
-            document.getElementById('ds-reader-title').innerText = bookObj.name.replace(/\.[^.]+$/, '');
+            document.getElementById('ds-reader-title').innerText = bookObj.name.replace(/\.epub$/i, '');
             updateReaderFavBtn();
 
-            if (bookObj.ext === 'epub') {
-                await openEpubReader(state.currentBook, buf);
-            } else if (['txt', 'md', 'html', 'htm', 'fb2'].includes(bookObj.ext)) {
-                const epubBuf = await convertTextFormatToEpubBuffer(buf, bookObj.ext, bookObj.name.replace(/\.[^.]+$/, ''));
-                await openEpubReader(state.currentBook, epubBuf);
-            } else if (bookObj.ext === 'pdf') {
-                await openPdfReader(state.currentBook, buf);
-            } else if (bookObj.ext === 'docx') {
-                await openDocxReader(state.currentBook, buf);
-            }
-
-            startReadingClock();
+            await openEpubReader(state.currentBook, buf, restoredCfi);
+            startReadingClock(bookObj.id);
             hideLoading();
+
+            if (restoredCfi && savedProg && savedProg.pct > 0 && UI && UI.showToast) {
+                UI.showToast(`🔄 Đã mở lại đúng vị trí (${savedProg.pct}%)`);
+            }
         } catch (err) {
             hideLoading();
             alert('❌ Không thể mở sách: ' + (err?.message || err));
@@ -1068,7 +1092,7 @@
                         try { state.epubRendition.annotations.remove(removed.cfi, 'highlight'); } catch (err) {}
                     }
                     state.userState.highlights[bookId] = list;
-                    syncUserStateToCloud();
+                    syncUserStateToCloud(true);
                     renderDrawerContent();
                 };
             });
@@ -1081,7 +1105,7 @@
             body.innerHTML = list.map((bm, idx) => `
                 <div class="ds-drawer-item" data-loc="${escapeHtml(bm.loc)}">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <b style="color:#00f2fe;">🔖 ${escapeHtml(bm.label || `Trang ${bm.pct}%`)}</b>
+                        <b style="color:#00f2fe;">🔖 ${escapeHtml(bm.label || `Vị trí ${bm.pct}%`)}</b>
                         <button type="button" class="ds-bm-del" data-idx="${idx}" style="background:none; border:none; color:#f72585; cursor:pointer;">✕</button>
                     </div>
                     <div style="font-size:10.5px; color:#64748b; margin-top:4px;">${bm.pct}% • ${escapeHtml(bm.createdAt || '')}</div>
@@ -1090,9 +1114,7 @@
             body.querySelectorAll('.ds-drawer-item').forEach(el => {
                 el.onclick = (e) => {
                     if (e.target.classList.contains('ds-bm-del')) return;
-                    const loc = el.getAttribute('data-loc');
-                    if (state.epubRendition) state.epubRendition.display(loc);
-                    else if (state.pdfDoc) renderPdfPage(parseInt(loc, 10) || 1);
+                    if (state.epubRendition) state.epubRendition.display(el.getAttribute('data-loc'));
                     document.getElementById('ds-drawer').classList.remove('open');
                 };
             });
@@ -1101,7 +1123,7 @@
                     e.stopPropagation();
                     list.splice(parseInt(btn.getAttribute('data-idx'), 10), 1);
                     state.userState.bookmarks[bookId] = list;
-                    syncUserStateToCloud();
+                    syncUserStateToCloud(true);
                     renderDrawerContent();
                 };
             });
@@ -1161,8 +1183,6 @@
             if (iframe && iframe.contentDocument && iframe.contentDocument.body) {
                 textToRead = iframe.contentDocument.body.innerText.trim();
             }
-        } else if (state.docxHtml) {
-            textToRead = document.getElementById('ds-docx-area').innerText.trim();
         }
         if (!textToRead) return alert('Không có văn bản để đọc ở trang hiện tại!');
 
@@ -1203,7 +1223,7 @@
                     <button type="button" id="ds-sel-dict" class="ds-btn" style="padding:4px 8px;">🔍 Tra cứu</button>
                 </div>
 
-                <!-- VIEW 1: THƯ VIỆN SÁCH -->
+                <!-- VIEW 1: THƯ VIỆN & HÀNH TRÌNH ĐỌC -->
                 <div id="ds-lib-view">
                     <div class="ds-header">
                         <div class="ds-brand">
@@ -1212,8 +1232,8 @@
                         </div>
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             <button type="button" id="ds-drive-btn" class="ds-btn">☁️ Kết nối Drive cá nhân</button>
-                            <label for="ds-up-book" class="ds-btn emerald">⬆️ Tải sách lên Drive tôi</label>
-                            <input type="file" id="ds-up-book" accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.fb2" multiple style="display:none;">
+                            <label for="ds-up-book" class="ds-btn emerald" title="Chỉ hỗ trợ file sách định dạng .EPUB">⬆️ Tải sách (.EPUB)</label>
+                            <input type="file" id="ds-up-book" accept=".epub" multiple style="display:none;">
                             <button type="button" id="ds-lib-refresh" class="ds-btn">🔄 Làm mới</button>
                             <button type="button" id="ds-btn-close" class="ds-close">✕</button>
                         </div>
@@ -1226,15 +1246,20 @@
                             <button type="button" class="ds-lib-tab" data-tab="personal">☁️ Drive của tôi</button>
                             <button type="button" class="ds-lib-tab" data-tab="reading">📖 Đang đọc</button>
                             <button type="button" class="ds-lib-tab" data-tab="fav">❤️ Yêu thích</button>
+                            <button type="button" class="ds-lib-tab" data-tab="journey">📊 Hành trình đọc</button>
                         </div>
                         <input type="text" id="ds-lib-search" class="ds-input" style="width:240px;" placeholder="🔍 Tìm tên sách, danh mục...">
                     </div>
 
-                    <div class="ds-stats-strip" id="ds-stats-strip"></div>
-                    <div class="ds-books-scroll"><div class="ds-books-grid" id="ds-books-grid"></div></div>
+                    <div class="ds-epub-notice">
+                        <span>📌 <b>Lưu ý:</b> Tiện ích chỉ hỗ trợ đọc và tải lên định dạng sách <b>.EPUB</b>.</span>
+                        <span>🔄 Vị trí đọc, Highlight & Thống kê tự động đồng bộ giữa nhiều thiết bị.</span>
+                    </div>
+
+                    <div class="ds-books-scroll" id="ds-books-scroll"></div>
                 </div>
 
-                <!-- VIEW 2: TRÌNH ĐỌC SÁCH -->
+                <!-- VIEW 2: TRÌNH ĐỌC SÁCH EPUB -->
                 <div id="ds-reader-view">
                     <div class="ds-reader-top">
                         <button type="button" id="ds-back-lib" class="ds-btn">⬅ Thư viện</button>
@@ -1246,11 +1271,6 @@
                             <button type="button" id="ds-btn-appear" class="ds-btn">Aa Giao diện</button>
                             <button type="button" id="ds-btn-fav-cur" class="ds-btn">🤍</button>
                         </div>
-                    </div>
-
-                    <div class="ds-convert-banner" id="ds-convert-banner">
-                        <span id="ds-convert-msg" style="color:#fbbf24; font-weight:700;"></span>
-                        <button type="button" id="ds-btn-convert" class="ds-btn primary">✨ Convert sang EPUB & Lưu Drive</button>
                     </div>
 
                     <div class="ds-tts-bar" id="ds-tts-bar">
@@ -1288,7 +1308,7 @@
                         <div style="margin-bottom:10px;">
                             <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">Kiểu đọc (áp dụng khi mở lại):</div>
                             <select id="ds-flow-sel" class="ds-input" style="width:100%;">
-                                <option value="paginated">📖 Lật từng trang (Mũi tên / Vuốt)</option>
+                                <option value="paginated">📖 Lật trang sách 3D (Vuốt / Mũi tên)</option>
                                 <option value="scrolled">📜 Cuộn dọc liên tục</option>
                             </select>
                         </div>
@@ -1311,8 +1331,6 @@
 
                     <div class="ds-reader-stage" id="ds-reader-stage">
                         <div id="ds-epub-area"></div>
-                        <div id="ds-pdf-area"></div>
-                        <div id="ds-docx-area"></div>
                         <div class="ds-warmth-overlay" id="ds-warmth-overlay"></div>
                     </div>
 
@@ -1324,8 +1342,8 @@
             `;
             document.body.appendChild(wrapper);
 
-            // Sự kiện chung
             document.getElementById('ds-btn-close').onclick = () => {
+                syncUserStateToCloud(true, true);
                 cleanupReaderInstance();
                 wrapper.classList.remove('open');
             };
@@ -1339,19 +1357,26 @@
             };
             document.getElementById('ds-lib-refresh').onclick = () => initLibraryData(true);
 
-            // Upload sách từ máy lên Drive cá nhân
+            // Upload file .EPUB từ máy lên Drive cá nhân
             document.getElementById('ds-up-book').onchange = async (e) => {
                 const files = Array.from(e.target.files || []);
                 if (files.length === 0) return;
+
+                const invalidFiles = files.filter(f => !f.name.toLowerCase().endsWith('.epub'));
+                if (invalidFiles.length > 0) {
+                    e.target.value = '';
+                    return alert('⚠️ Hệ thống chỉ hỗ trợ tải lên định dạng sách .EPUB!\nCác file không hợp lệ: ' + invalidFiles.map(f => f.name).join(', '));
+                }
+
                 try {
                     for (let i = 0; i < files.length; i++) {
-                        showLoading(`☁️ Đang tải sách lên Drive của bạn (${i + 1}/${files.length}): ${files[i].name}`);
-                        await uploadPersonalBookBlob(files[i], files[i].name);
+                        showLoading(`☁️ Đang tải sách .EPUB lên Drive của bạn (${i + 1}/${files.length}): ${files[i].name}`);
+                        await uploadPersonalBookFile(files[i]);
                     }
                     await loadPersonalDriveBooks();
                     hideLoading();
                     renderLibraryGrid();
-                    if (UI && UI.showToast) UI.showToast('✅ Đã thêm sách vào Drive cá nhân!');
+                    if (UI && UI.showToast) UI.showToast('✅ Đã thêm sách .EPUB vào Drive cá nhân!');
                 } catch (err) {
                     hideLoading();
                     alert('❌ ' + (err?.message || err));
@@ -1360,7 +1385,6 @@
                 }
             };
 
-            // Tabs Thư viện
             document.querySelectorAll('#ds-lib-tabs .ds-lib-tab').forEach(tab => {
                 tab.onclick = () => {
                     document.querySelectorAll('#ds-lib-tabs .ds-lib-tab').forEach(t => t.classList.remove('active'));
@@ -1374,14 +1398,14 @@
                 renderLibraryGrid();
             };
 
-            // Sự kiện trong Reader
             document.getElementById('ds-back-lib').onclick = () => {
+                syncUserStateToCloud(true, true);
                 cleanupReaderInstance();
                 document.getElementById('ds-reader-view').classList.remove('active');
                 document.getElementById('ds-lib-view').style.display = 'flex';
                 renderLibraryGrid();
             };
-            document.getElementById('ds-btn-convert').onclick = convertCurrentPdfOrDocxAndSaveToDrive;
+
             document.getElementById('ds-btn-tts').onclick = toggleTTS;
             document.getElementById('ds-tts-stop').onclick = toggleTTS;
             document.getElementById('ds-tts-rate').onchange = (e) => {
@@ -1396,27 +1420,24 @@
                 if (idx === -1) state.userState.favorites.push(id);
                 else state.userState.favorites.splice(idx, 1);
                 updateReaderFavBtn();
-                syncUserStateToCloud();
+                syncUserStateToCloud(true);
             };
 
             document.getElementById('ds-btn-bm').onclick = () => {
-                if (!state.currentBook) return;
+                if (!state.currentBook || !state.currentCfi) return;
                 const id = state.currentBook.id;
-                const loc = state.epubRendition ? state.currentCfi : (state.pdfDoc ? state.pdfPage : document.getElementById('ds-docx-area').scrollTop);
-                if (!loc && loc !== 0) return;
                 if (!state.userState.bookmarks[id]) state.userState.bookmarks[id] = [];
                 state.userState.bookmarks[id].unshift({
                     id: 'bm_' + Date.now(),
-                    loc: String(loc),
+                    loc: state.currentCfi,
                     pct: state.currentPct,
-                    label: state.pdfDoc ? `Trang ${state.pdfPage}` : `Vị trí ${state.currentPct}%`,
+                    label: `Vị trí ${state.currentPct}%`,
                     createdAt: new Date().toLocaleDateString('vi-VN')
                 });
-                syncUserStateToCloud();
+                syncUserStateToCloud(true);
                 if (UI && UI.showToast) UI.showToast('🔖 Đã đánh dấu trang này!');
             };
 
-            // Drawer Mục lục / Highlight / Dấu trang / Tìm
             document.getElementById('ds-btn-toc').onclick = () => {
                 const d = document.getElementById('ds-drawer');
                 d.classList.toggle('open');
@@ -1432,7 +1453,6 @@
                 };
             });
 
-            // Giao diện (Theme, Font, Size, Warmth)
             document.getElementById('ds-btn-appear').onclick = () => {
                 const p = document.getElementById('ds-appear-panel');
                 p.classList.toggle('open');
@@ -1467,28 +1487,21 @@
             document.getElementById('ds-flow-sel').onchange = (e) => {
                 state.prefs.flow = e.target.value;
                 saveLocalPrefs();
-                if (state.currentBook && state.epubBook) openBook(state.currentBook);
+                if (state.currentBook) openBook(state.currentBook);
             };
             document.getElementById('ds-warmth-rng').oninput = (e) => {
                 state.prefs.warmth = parseFloat(e.target.value) || 0;
                 saveLocalPrefs(); applyThemeStylesToReader();
             };
 
-            // Thanh kéo tiến độ (Scrubber)
             document.getElementById('ds-scrubber').onchange = (e) => {
                 const pct = (parseInt(e.target.value, 10) || 0) / 100;
                 if (state.epubBook && state.epubBook.locations && state.epubBook.locations.length() > 0) {
                     const cfi = state.epubBook.locations.cfiFromPercentage(pct);
                     if (cfi) state.epubRendition.display(cfi);
-                } else if (state.pdfDoc) {
-                    renderPdfPage(Math.max(1, Math.round(pct * state.pdfDoc.numPages)));
-                } else if (state.docxHtml) {
-                    const el = document.getElementById('ds-docx-area');
-                    el.scrollTop = pct * (el.scrollHeight - el.clientHeight);
                 }
             };
 
-            // Highlight Selection Popover
             const saveHighlight = (colorHex, noteText = '') => {
                 if (!state.selectionPending || !state.currentBook || !state.epubRendition) return;
                 const { cfiRange, text, contents } = state.selectionPending;
@@ -1513,7 +1526,7 @@
                 contents.window.getSelection()?.removeAllRanges();
                 document.getElementById('ds-sel-popover').classList.remove('open');
                 state.selectionPending = null;
-                syncUserStateToCloud();
+                syncUserStateToCloud(true);
                 if (UI && UI.showToast) UI.showToast('✨ Đã lưu Highlight!');
             };
 
@@ -1538,22 +1551,25 @@
                 }
             };
 
-            // Phím tắt mũi tên lật trang
-            if (!window._dsKeyListenerBound) {
-                window._dsKeyListenerBound = true;
+            // Đảm bảo đồng bộ vị trí lên Cloud ngay khi người dùng thoát app / ẩn tab điện thoại
+            if (!window._dsSyncLifecycleBound) {
+                window._dsSyncLifecycleBound = true;
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'hidden' && state.currentBook) {
+                        syncUserStateToCloud(true, true);
+                    }
+                });
+                window.addEventListener('pagehide', () => {
+                    if (state.currentBook) syncUserStateToCloud(true, true);
+                });
                 document.addEventListener('keydown', (e) => {
                     const rv = document.getElementById('ds-reader-view');
                     if (!rv || !rv.classList.contains('active')) return;
                     const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
                     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-                    if (e.key === 'ArrowLeft') {
-                        if (state.epubRendition) state.epubRendition.prev();
-                        else if (state.pdfDoc && state.pdfPage > 1) renderPdfPage(state.pdfPage - 1);
-                    } else if (e.key === 'ArrowRight') {
-                        if (state.epubRendition) state.epubRendition.next();
-                        else if (state.pdfDoc && state.pdfPage < state.pdfDoc.numPages) renderPdfPage(state.pdfPage + 1);
-                    }
+                    if (e.key === 'ArrowLeft') triggerPageFlip3D('prev');
+                    else if (e.key === 'ArrowRight') triggerPageFlip3D('next');
                 });
             }
         }
@@ -1564,9 +1580,9 @@
     };
 
     const initLibraryData = async (forceRefresh) => {
-        const grid = document.getElementById('ds-books-grid');
+        const scrollWrap = document.getElementById('ds-books-scroll');
         if (forceRefresh || state.defaultBooks.length === 0) {
-            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:50px;"><div class="ds-spinner" style="margin:0 auto 12px;"></div><div style="color:#94a3b8;">Đang đồng bộ thư viện sách...</div></div>`;
+            scrollWrap.innerHTML = `<div style="text-align:center; padding:50px;"><div class="ds-spinner" style="margin:0 auto 12px;"></div><div style="color:#94a3b8;">Đang đồng bộ thư viện sách .EPUB...</div></div>`;
         }
 
         try {
@@ -1580,12 +1596,11 @@
                 state.defaultBooks = Array.isArray(defRes.books) ? defRes.books : [];
             }
             if (stateRes && stateRes.status === 'success' && stateRes.state) {
-                state.userState = Object.assign(state.userState, stateRes.state);
-                saveLocalUserState();
+                mergeCloudState(stateRes.state);
             }
             renderLibraryGrid();
         } catch (err) {
-            grid.innerHTML = `<div style="grid-column:1/-1; color:#f72585; text-align:center; padding:30px;">❌ Lỗi kết nối máy chủ: ${escapeHtml(err.message)}</div>`;
+            scrollWrap.innerHTML = `<div style="color:#f72585; text-align:center; padding:30px;">❌ Lỗi kết nối máy chủ: ${escapeHtml(err.message)}</div>`;
         }
     };
 
