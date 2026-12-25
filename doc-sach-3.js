@@ -1,7 +1,7 @@
 /*
    MODULE: ĐỌC SÁCH EPUB PRO (HỖ TRỢ DUY NHẤT .EPUB)
    - 2 Nguồn: Kho mặc định (Drive Admin) & Drive cá nhân (OAuth2 ThuVienSach)
-   - Hiệu ứng lật trang sách 3D khi vuốt tay hoặc bấm mũi tên
+   - Hiệu ứng lật trang sách 3D có nội dung chữ thật & mặt sau giấy mờ khi vuốt tay / bấm mũi tên
    - Đồng bộ vị trí đọc đa thiết bị theo timestamp updatedAt
    - Thống kê hành trình đọc sách chi tiết (Streak, Biểu đồ 7 ngày, Thời gian từng sách)
    - Highlight 4 màu + Ghi chú, Bookmark, Mục lục, Tìm kiếm, Nghe sách TTS, 5 chế độ E-Ink/Dark/Sepia
@@ -50,11 +50,11 @@
     };
 
     const THEMES = {
-        light: { name: 'Trắng sáng',   bg: '#ffffff', text: '#1e293b', link: '#0284c7' },
-        sepia: { name: 'Giấy sách',    bg: '#f5ecd9', text: '#433422', link: '#8b4513' },
-        eink:  { name: 'E-Ink',        bg: '#eae6df', text: '#1a1a1a', link: '#333333' },
-        green: { name: 'Xanh dịu mắt', bg: '#cce8cf', text: '#1e3a24', link: '#0f5132' },
-        dark:  { name: 'Ban đêm',      bg: '#0b0e17', text: '#cbd5e1', link: '#38bdf8' }
+        light: { name: 'Trắng sáng',   bg: '#ffffff', text: '#1e293b', link: '#0284c7', backBg: '#f1f5f9' },
+        sepia: { name: 'Giấy sách',    bg: '#f5ecd9', text: '#433422', link: '#8b4513', backBg: '#ebdec4' },
+        eink:  { name: 'E-Ink',        bg: '#eae6df', text: '#1a1a1a', link: '#333333', backBg: '#dcd7ce' },
+        green: { name: 'Xanh dịu mắt', bg: '#cce8cf', text: '#1e3a24', link: '#0f5132', backBg: '#bddcc0' },
+        dark:  { name: 'Ban đêm',      bg: '#0b0e17', text: '#cbd5e1', link: '#38bdf8', backBg: '#111827' }
     };
 
     const HL_COLORS = [
@@ -135,25 +135,49 @@
         .ds-tts-bar { flex-shrink:0; display:none; justify-content:center; align-items:center; gap:10px; padding:8px 14px; background:#0f1420; border-bottom:1px solid #1b2234; flex-wrap:wrap; font-size:12px; }
         .ds-tts-bar.show { display:flex; }
 
-        .ds-reader-stage { flex:1; min-height:0; position:relative; width:100%; overflow:hidden; display:flex; justify-content:center; align-items:stretch; perspective:1800px; }
-        #ds-epub-area { width:100%; height:100%; position:relative; overflow:hidden; }
+        .ds-reader-stage { flex:1; min-height:0; position:relative; width:100%; overflow:hidden; display:flex; justify-content:center; align-items:stretch; perspective:2200px; }
+        #ds-epub-area { width:100%; height:100%; position:relative; overflow:hidden; transform-style:preserve-3d; }
         #ds-epub-nav-prev, #ds-epub-nav-next { position:absolute; top:0; bottom:0; width:44px; background:transparent; border:none; color:rgba(148,163,184,0.35); font-size:22px; cursor:pointer; z-index:6; transition:0.15s; }
         #ds-epub-nav-prev { left:0; } #ds-epub-nav-next { right:0; }
         #ds-epub-nav-prev:hover, #ds-epub-nav-next:hover { background:rgba(0,242,254,0.08); color:#00f2fe; }
 
-        /* 3D PAGE FLIP SHEET (HIỆU ỨNG LẬT TRANG SÁCH THẬT) */
-        #ds-flip-sheet {
-            display:none; position:absolute; top:0; bottom:0; left:0; width:100%; z-index:12;
-            pointer-events:none; transform-style:preserve-3d; backface-visibility:hidden;
-            box-shadow:0 0 35px rgba(0,0,0,0.45);
+        /* 3D REAL PAPER BOOK FLIP LAYERS */
+        #ds-under-sheet {
+            display:none; position:absolute; inset:0; z-index:10; pointer-events:none; overflow:hidden;
         }
-        #ds-flip-sheet::after {
-            content:''; position:absolute; inset:0;
-            background:linear-gradient(90deg, rgba(0,0,0,0.22) 0%, rgba(255,255,255,0.22) 12%, rgba(0,0,0,0.03) 55%, rgba(0,0,0,0.18) 100%);
+        #ds-flip-cast-shadow {
+            display:none; position:absolute; inset:0; z-index:11; pointer-events:none;
+            background:linear-gradient(90deg, rgba(0,0,0,0.36) 0%, rgba(0,0,0,0.08) 45%, transparent 100%);
+            opacity:0;
+        }
+        #ds-flip-sheet {
+            display:none; position:absolute; inset:0; z-index:12; pointer-events:none;
+            transform-style:preserve-3d; transform-origin:left center;
+        }
+        .ds-flip-face {
+            position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+        }
+        .ds-flip-front {
+            box-shadow:6px 0 28px rgba(0,0,0,0.28);
+        }
+        .ds-flip-front-shade {
+            position:absolute; inset:0; pointer-events:none; z-index:2;
+            background:linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(255,255,255,0.08) 12%, transparent 35%, rgba(0,0,0,0.04) 100%);
+        }
+        .ds-flip-back {
+            transform:rotateY(180deg);
+            box-shadow:-6px 0 28px rgba(0,0,0,0.28);
+        }
+        .ds-flip-back-mirror {
+            position:absolute; inset:0; transform:scaleX(-1); opacity:0.13; pointer-events:none; filter:blur(0.4px);
+        }
+        .ds-flip-back-fold {
+            position:absolute; inset:0; pointer-events:none;
+            background:linear-gradient(270deg, rgba(0,0,0,0.22) 0%, rgba(255,255,255,0.16) 10%, transparent 55%, rgba(0,0,0,0.08) 100%);
         }
         .ds-spine-shadow {
-            position:absolute; top:0; bottom:0; left:0; width:18px; pointer-events:none; z-index:4;
-            background:linear-gradient(90deg, rgba(0,0,0,0.16), transparent);
+            position:absolute; top:0; bottom:0; left:0; width:16px; pointer-events:none; z-index:4;
+            background:linear-gradient(90deg, rgba(0,0,0,0.14), transparent);
         }
 
         .ds-warmth-overlay { position:absolute; inset:0; pointer-events:none; z-index:15; background:rgba(255,147,41,0); transition:0.15s; }
@@ -304,7 +328,6 @@
 
     const mergeCloudState = (cloudState) => {
         if (!cloudState) return;
-        // Hợp nhất Progress theo timestamp updatedAt mới nhất giữa 2 thiết bị
         const localProg = state.userState.progress || {};
         const cloudProg = cloudState.progress || {};
         const mergedProg = Object.assign({}, localProg);
@@ -456,7 +479,6 @@
         let totalHighlights = 0;
         Object.values(state.userState.highlights || {}).forEach(arr => { totalHighlights += (arr ? arr.length : 0); });
 
-        // 7 ngày gần nhất
         const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
         const last7 = [];
         let maxDayMin = goalMin;
@@ -480,7 +502,6 @@
             `;
         }).join('');
 
-        // Dòng thời gian các sách đã & đang đọc
         const progEntries = Object.keys(state.userState.progress || {})
             .map(id => ({ id, prog: state.userState.progress[id], book: bookMap.get(id) }))
             .filter(x => x.book)
@@ -742,7 +763,62 @@
         }
     };
 
-    // Hiệu ứng lật trang sách 3D chân thực
+    // Chụp ảnh DOM trang hiện tại bên trong iframe (dùng Shadow DOM để không rò rỉ CSS)
+    const captureCurrentPageSnapshotInto = (targetEl) => {
+        if (!targetEl) return false;
+        const epubContainer = document.querySelector('#ds-epub-mount .epub-container');
+        const iframe = epubContainer ? epubContainer.querySelector('iframe') : document.querySelector('#ds-epub-mount iframe');
+        if (!iframe || !iframe.contentDocument || !iframe.contentDocument.body) return false;
+
+        const doc = iframe.contentDocument;
+        const win = iframe.contentWindow;
+        const th = THEMES[state.prefs.theme] || THEMES.sepia;
+
+        const viewW = epubContainer ? epubContainer.clientWidth : iframe.clientWidth;
+        const viewH = epubContainer ? epubContainer.clientHeight : iframe.clientHeight;
+        const sx = (epubContainer ? epubContainer.scrollLeft : 0) || (win ? win.scrollX : 0) || 0;
+        const sy = (epubContainer ? epubContainer.scrollTop : 0) || (win ? win.scrollY : 0) || 0;
+
+        targetEl.innerHTML = '';
+        const host = document.createElement('div');
+        host.style.cssText = `width:${viewW}px; height:${viewH}px; overflow:hidden; background:${th.bg}; position:relative;`;
+        const shadow = host.attachShadow({ mode: 'open' });
+
+        const headStyles = Array.from(doc.querySelectorAll('style')).map(s => s.outerHTML).join('');
+        const htmlStyle = doc.documentElement.getAttribute('style') || '';
+        const bodyStyle = doc.body.getAttribute('style') || '';
+        const fullW = doc.body.scrollWidth || viewW;
+        const fullH = doc.body.scrollHeight || viewH;
+
+        shadow.innerHTML = `
+            ${headStyles}
+            <style>
+                :host { all: initial; display:block; width:${viewW}px; height:${viewH}px; overflow:hidden; background:${th.bg}; }
+                .snap-root { width:${viewW}px; height:${viewH}px; overflow:hidden; background:${th.bg}; }
+                .snap-body { width:${fullW}px; height:${fullH}px; transform:translate(${-sx}px, ${-sy}px); box-sizing:border-box; }
+            </style>
+            <div class="snap-root" style="${escapeHtml(htmlStyle)}">
+                <div class="snap-body" style="${escapeHtml(bodyStyle)}">${doc.body.innerHTML}</div>
+            </div>
+        `;
+
+        targetEl.appendChild(host);
+        return true;
+    };
+
+    const prepareFlipVisualTheme = () => {
+        const th = THEMES[state.prefs.theme] || THEMES.sepia;
+        const frontEl = document.getElementById('ds-flip-front-content');
+        const backEl = document.getElementById('ds-flip-back');
+        const mirrorEl = document.getElementById('ds-flip-back-mirror');
+        if (backEl) backEl.style.background = th.backBg || th.bg;
+        if (mirrorEl && frontEl) {
+            mirrorEl.innerHTML = '';
+            captureCurrentPageSnapshotInto(mirrorEl);
+        }
+    };
+
+    // Hiệu ứng lật trang 3D với nội dung chữ thật của trang sách
     const triggerPageFlip3D = (direction) => {
         if (!state.epubRendition || state.isFlipping) return;
         if (state.prefs.flow !== 'paginated') {
@@ -752,37 +828,90 @@
         }
 
         const sheet = document.getElementById('ds-flip-sheet');
-        const th = THEMES[state.prefs.theme] || THEMES.sepia;
+        const under = document.getElementById('ds-under-sheet');
+        const castShadow = document.getElementById('ds-flip-cast-shadow');
+        const frontContent = document.getElementById('ds-flip-front-content');
+
         state.isFlipping = true;
 
-        sheet.style.background = th.bg;
-        sheet.style.display = 'block';
-        sheet.style.transition = 'none';
-        sheet.style.opacity = '1';
-
         if (direction === 'next') {
-            sheet.style.transformOrigin = 'left center';
-            sheet.style.transform = 'rotateY(0deg)';
-            void sheet.offsetWidth;
-            sheet.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease';
-            sheet.style.transform = 'rotateY(-165deg)';
-            sheet.style.opacity = '0.2';
-            state.epubRendition.next();
-        } else {
-            sheet.style.transformOrigin = 'left center';
-            sheet.style.transform = 'rotateY(-150deg)';
-            sheet.style.opacity = '0.35';
-            void sheet.offsetWidth;
-            sheet.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease';
-            sheet.style.transform = 'rotateY(0deg)';
-            sheet.style.opacity = '0.05';
-            state.epubRendition.prev();
-        }
+            const snapped = captureCurrentPageSnapshotInto(frontContent);
+            prepareFlipVisualTheme();
+            if (!snapped) {
+                state.isFlipping = false;
+                state.epubRendition.next();
+                return;
+            }
 
-        setTimeout(() => {
-            sheet.style.display = 'none';
-            state.isFlipping = false;
-        }, 370);
+            sheet.style.display = 'block';
+            sheet.style.transition = 'none';
+            sheet.style.transformOrigin = 'left center';
+            sheet.style.transform = 'rotateY(0deg)';
+            castShadow.style.display = 'block';
+            castShadow.style.transition = 'none';
+            castShadow.style.opacity = '0.85';
+
+            // Lật trang thật ở lớp bên dưới
+            state.epubRendition.next();
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    sheet.style.transition = 'transform 0.52s cubic-bezier(0.22, 0.85, 0.36, 1)';
+                    sheet.style.transform = 'rotateY(-180deg)';
+                    castShadow.style.transition = 'opacity 0.52s ease';
+                    castShadow.style.opacity = '0';
+                });
+            });
+
+            setTimeout(() => {
+                sheet.style.display = 'none';
+                castShadow.style.display = 'none';
+                frontContent.innerHTML = '';
+                state.isFlipping = false;
+            }, 540);
+        } else {
+            // Lùi về trang trước: giữ bản chụp trang hiện tại ở lớp dưới, chờ trang trước render xong rồi lật ngược từ -180deg -> 0deg
+            captureCurrentPageSnapshotInto(under);
+            under.style.display = 'block';
+
+            let doneRelocate = false;
+            const runBackFlip = () => {
+                if (doneRelocate) return;
+                doneRelocate = true;
+                captureCurrentPageSnapshotInto(frontContent);
+                prepareFlipVisualTheme();
+
+                sheet.style.display = 'block';
+                sheet.style.transition = 'none';
+                sheet.style.transformOrigin = 'left center';
+                sheet.style.transform = 'rotateY(-180deg)';
+                castShadow.style.display = 'block';
+                castShadow.style.transition = 'none';
+                castShadow.style.opacity = '0';
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        sheet.style.transition = 'transform 0.52s cubic-bezier(0.22, 0.85, 0.36, 1)';
+                        sheet.style.transform = 'rotateY(0deg)';
+                        castShadow.style.transition = 'opacity 0.52s ease';
+                        castShadow.style.opacity = '0.65';
+                    });
+                });
+
+                setTimeout(() => {
+                    sheet.style.display = 'none';
+                    under.style.display = 'none';
+                    castShadow.style.display = 'none';
+                    frontContent.innerHTML = '';
+                    under.innerHTML = '';
+                    state.isFlipping = false;
+                }, 540);
+            };
+
+            state.epubRendition.once('relocated', runBackFlip);
+            state.epubRendition.prev();
+            setTimeout(runBackFlip, 140);
+        }
     };
 
     const startReadingClock = (bookId) => {
@@ -818,7 +947,18 @@
         epubArea.innerHTML = `
             <div class="ds-spine-shadow"></div>
             <div id="ds-epub-mount" style="width:100%; height:100%;"></div>
-            <div id="ds-flip-sheet"></div>
+            <div id="ds-under-sheet"></div>
+            <div id="ds-flip-cast-shadow"></div>
+            <div id="ds-flip-sheet">
+                <div class="ds-flip-face ds-flip-front">
+                    <div id="ds-flip-front-content" style="width:100%; height:100%;"></div>
+                    <div class="ds-flip-front-shade"></div>
+                </div>
+                <div class="ds-flip-face ds-flip-back" id="ds-flip-back">
+                    <div class="ds-flip-back-mirror" id="ds-flip-back-mirror"></div>
+                    <div class="ds-flip-back-fold"></div>
+                </div>
+            </div>
             <button type="button" id="ds-epub-nav-prev">‹</button>
             <button type="button" id="ds-epub-nav-next">›</button>
         `;
@@ -834,67 +974,115 @@
         await state.epubRendition.display(restoredCfi || undefined);
         applyThemeStylesToReader();
 
-        // Gắn vuốt ngón tay lật trang 3D theo thời gian thực bên trong iframe sách
+        // Vuốt tay lật trang 3D theo thời gian thực bên trong iframe sách
         state.epubRendition.hooks.content.register((contents) => {
             const doc = contents.document;
             const win = contents.window;
-            let startX = 0, startY = 0, isSwiping = false, lastDx = 0;
+            let startX = 0, startY = 0, isSwiping = false, lastDx = 0, preNextTriggered = false;
 
             doc.addEventListener('touchstart', (e) => {
-                if (e.touches.length !== 1) return;
+                if (e.touches.length !== 1 || state.isFlipping) return;
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
                 lastDx = 0;
                 isSwiping = false;
+                preNextTriggered = false;
             }, { passive: true });
 
             doc.addEventListener('touchmove', (e) => {
-                if (e.touches.length !== 1 || state.prefs.flow !== 'paginated') return;
+                if (e.touches.length !== 1 || state.prefs.flow !== 'paginated' || state.isFlipping) return;
                 if (win.getSelection && win.getSelection().toString().trim() !== '') return;
 
                 const dx = e.touches[0].clientX - startX;
                 const dy = e.touches[0].clientY - startY;
+
                 if (!isSwiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
                     isSwiping = true;
+                    const frontContent = document.getElementById('ds-flip-front-content');
+                    const under = document.getElementById('ds-under-sheet');
+                    if (dx < 0) {
+                        captureCurrentPageSnapshotInto(frontContent);
+                        prepareFlipVisualTheme();
+                        // Chuẩn bị sẵn trang mới bên dưới để lộ ra dần khi ngón tay lật trang cũ
+                        preNextTriggered = true;
+                        state.epubRendition.next();
+                    } else {
+                        captureCurrentPageSnapshotInto(under);
+                        under.style.display = 'block';
+                        frontContent.innerHTML = '';
+                        prepareFlipVisualTheme();
+                    }
                 }
+
                 if (isSwiping) {
                     lastDx = dx;
                     const sheet = document.getElementById('ds-flip-sheet');
-                    const th = THEMES[state.prefs.theme] || THEMES.sepia;
+                    const castShadow = document.getElementById('ds-flip-cast-shadow');
                     const stageW = document.getElementById('ds-reader-stage').clientWidth || 360;
                     const ratio = Math.max(-1, Math.min(1, dx / stageW));
-                    sheet.style.background = th.bg;
+
                     sheet.style.display = 'block';
                     sheet.style.transition = 'none';
-                    sheet.style.opacity = '0.96';
                     sheet.style.transformOrigin = 'left center';
-                    const deg = ratio < 0 ? ratio * 155 : (-155 + ratio * 155);
-                    sheet.style.transform = `rotateY(${deg}deg)`;
+
+                    if (dx < 0) {
+                        const deg = ratio * 165;
+                        sheet.style.transform = `rotateY(${deg}deg)`;
+                        castShadow.style.display = 'block';
+                        castShadow.style.transition = 'none';
+                        castShadow.style.opacity = String(Math.max(0, 0.85 * (1 - Math.abs(ratio))));
+                    } else {
+                        const deg = -165 + ratio * 165;
+                        sheet.style.transform = `rotateY(${deg}deg)`;
+                        castShadow.style.display = 'block';
+                        castShadow.style.transition = 'none';
+                        castShadow.style.opacity = String(Math.max(0, 0.65 * ratio));
+                    }
                 }
             }, { passive: true });
 
             doc.addEventListener('touchend', () => {
                 if (!isSwiping) return;
                 const sheet = document.getElementById('ds-flip-sheet');
-                sheet.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+                const under = document.getElementById('ds-under-sheet');
+                const castShadow = document.getElementById('ds-flip-cast-shadow');
+                const frontContent = document.getElementById('ds-flip-front-content');
+
+                state.isFlipping = true;
+                sheet.style.transition = 'transform 0.3s cubic-bezier(0.22, 0.85, 0.36, 1)';
+                castShadow.style.transition = 'opacity 0.3s ease';
+
                 if (lastDx < -45) {
-                    sheet.style.transform = 'rotateY(-170deg)';
-                    sheet.style.opacity = '0.15';
-                    state.epubRendition.next();
-                } else if (lastDx > 45) {
+                    sheet.style.transform = 'rotateY(-180deg)';
+                    castShadow.style.opacity = '0';
+                } else if (lastDx < 0) {
+                    // Hủy lật tới -> lật ngược lại 0deg và trả trang về cũ
                     sheet.style.transform = 'rotateY(0deg)';
-                    sheet.style.opacity = '0.1';
+                    castShadow.style.opacity = '0';
+                    if (preNextTriggered) state.epubRendition.prev();
+                } else if (lastDx > 45) {
+                    // Lật về trang trước
+                    sheet.style.transform = 'rotateY(0deg)';
+                    castShadow.style.opacity = '0';
                     state.epubRendition.prev();
                 } else {
-                    sheet.style.transform = lastDx < 0 ? 'rotateY(0deg)' : 'rotateY(-170deg)';
-                    sheet.style.opacity = '0';
+                    sheet.style.transform = 'rotateY(-180deg)';
+                    castShadow.style.opacity = '0';
                 }
-                setTimeout(() => { sheet.style.display = 'none'; }, 290);
+
+                setTimeout(() => {
+                    sheet.style.display = 'none';
+                    under.style.display = 'none';
+                    castShadow.style.display = 'none';
+                    frontContent.innerHTML = '';
+                    under.innerHTML = '';
+                    state.isFlipping = false;
+                }, 310);
+
                 isSwiping = false;
             }, { passive: true });
         });
 
-        // Tải mục lục + lưu ảnh bìa
         state.epubBook.loaded.navigation.then(nav => {
             state.epubToc = nav && nav.toc ? nav.toc : [];
         }).catch(() => { state.epubToc = []; });
@@ -913,7 +1101,6 @@
             }).catch(() => {});
         }).catch(() => {});
 
-        // Áp dụng Highlight đã lưu
         const savedHls = state.userState.highlights[bookObj.id] || [];
         savedHls.forEach(hl => {
             try {
@@ -924,7 +1111,6 @@
             } catch (e) {}
         });
 
-        // Tạo chỉ mục vị trí để tính % chính xác
         state.epubBook.ready.then(() => state.epubBook.locations.generate(1200)).then(() => {
             if (state.currentCfi) {
                 const pct = Math.round((state.epubBook.locations.percentageFromCfi(state.currentCfi) || 0) * 100);
@@ -1000,7 +1186,6 @@
         try {
             showLoading(`📖 Đang mở sách & đồng bộ vị trí đọc...`);
 
-            // Kiểm tra vị trí mới nhất trên Cloud trước khi mở để đồng bộ tức thì giữa nhiều thiết bị
             const [buf, cloudRes] = await Promise.all([
                 fetchBookArrayBuffer(bookObj),
                 state.userId !== 'guest_local' ? callGAS({ action: 'get_user_state' }).catch(() => null) : Promise.resolve(null)
@@ -1223,7 +1408,7 @@
                     <button type="button" id="ds-sel-dict" class="ds-btn" style="padding:4px 8px;">🔍 Tra cứu</button>
                 </div>
 
-                <!-- VIEW 1: THƯ VIỆN & HÀNH TRÌNH ĐỌC -->
+                <!-- VIEW 1: THƯ VIỆN SÁCH & HÀNH TRÌNH ĐỌC -->
                 <div id="ds-lib-view">
                     <div class="ds-header">
                         <div class="ds-brand">
@@ -1551,7 +1736,6 @@
                 }
             };
 
-            // Đảm bảo đồng bộ vị trí lên Cloud ngay khi người dùng thoát app / ẩn tab điện thoại
             if (!window._dsSyncLifecycleBound) {
                 window._dsSyncLifecycleBound = true;
                 document.addEventListener('visibilitychange', () => {
