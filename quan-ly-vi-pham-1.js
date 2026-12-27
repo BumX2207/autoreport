@@ -59,25 +59,31 @@
 
     const css = `
         #qlvp-overlay {
-            display: none; position: fixed; inset: 0; z-index: 2147483655;
+            display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483655;
             background: rgba(5, 8, 18, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            justify-content: center; align-items: center; padding: 16px;
+            justify-content: center; align-items: center; padding: 12px;
+            padding-bottom: calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
         #qlvp-overlay.open { display: flex; }
+        #qlvp-overlay * { box-sizing: border-box; }
         .qlvp-container {
-            width: 100%; max-width: 1100px; max-height: 90vh;
+            width: 100%; max-width: 1100px; max-height: 100%; min-height: 0;
             background: #0d1322; color: #e2e8f0;
             border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
             display: flex; flex-direction: column; overflow: hidden;
         }
         .qlvp-header {
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-            gap: 12px; padding: 16px 20px; background: #111827;
+            flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 10px; padding: 14px 16px; background: #111827;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .qlvp-title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .qlvp-header-main {
+            flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 10px 14px;
+        }
+        .qlvp-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; }
         .qlvp-title { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; color: #f8fafc; text-transform: uppercase; }
         .qlvp-month-select {
             background: #1e293b; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.18);
@@ -90,12 +96,12 @@
         .qlvp-swatch.red { background: linear-gradient(180deg, #f87171, #dc2626); border: 1px solid #fecaca; }
         .qlvp-note-hint { color: #38bdf8; font-size: 12px; }
         .qlvp-close-btn {
-            background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: none;
+            flex-shrink: 0; background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: none;
             width: 32px; height: 32px; border-radius: 50%; font-size: 20px;
             cursor: pointer; display: flex; align-items: center; justify-content: center;
         }
         .qlvp-close-btn:hover { background: #ef4444; color: #fff; }
-        .qlvp-body { padding: 16px 20px 24px; overflow: auto; }
+        .qlvp-body { flex: 1; min-height: 0; padding: 16px 20px 24px; overflow: auto; -webkit-overflow-scrolling: touch; }
         .qlvp-table-scroll { overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; background: #090d16; }
         .qlvp-table { width: 100%; min-width: 720px; border-collapse: collapse; }
         .qlvp-table th {
@@ -139,11 +145,12 @@
 
         /* Popup chi tiết vi phạm */
         #qlvp-detail-overlay {
-            display: none; position: fixed; inset: 0; z-index: 2147483665;
+            display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483665;
             background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px);
-            justify-content: center; align-items: center; padding: 20px;
+            justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
         }
         #qlvp-detail-overlay.open { display: flex; }
+        #qlvp-detail-overlay * { box-sizing: border-box; }
         .qlvp-detail-box {
             width: 100%; max-width: 400px; background: #1e293b; color: #f8fafc;
             border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px;
@@ -175,18 +182,18 @@
             overlay.innerHTML = `
                 <div class="qlvp-container">
                     <div class="qlvp-header">
-                        <div class="qlvp-title-wrap">
-                            <span class="qlvp-title">BẢNG TỔNG HỢP VI PHẠM</span>
-                            <select id="qlvp-month-filter" class="qlvp-month-select" style="display:none;"></select>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                        <div class="qlvp-header-main">
+                            <div class="qlvp-title-wrap">
+                                <span class="qlvp-title">BẢNG TỔNG HỢP VI PHẠM</span>
+                                <select id="qlvp-month-filter" class="qlvp-month-select" style="display:none;"></select>
+                            </div>
                             <div class="qlvp-legend-wrap">
                                 <span class="qlvp-legend-item"><span class="qlvp-swatch yellow"></span> Thẻ vàng</span>
                                 <span class="qlvp-legend-item"><span class="qlvp-swatch red"></span> Thẻ đỏ</span>
                                 <span class="qlvp-note-hint">(Bấm vào thẻ để xem chi tiết)</span>
                             </div>
-                            <button id="qlvp-btn-close" class="qlvp-close-btn">×</button>
                         </div>
+                        <button id="qlvp-btn-close" class="qlvp-close-btn">×</button>
                     </div>
                     <div class="qlvp-body" id="qlvp-body"></div>
                 </div>
