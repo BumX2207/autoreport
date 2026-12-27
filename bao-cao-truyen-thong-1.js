@@ -46,10 +46,10 @@
     };
 
     const CSS = `
-        #bctt-wrapper { position:fixed; inset:0; background:rgba(15,23,42,0.95); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f8fafc; display:none; justify-content:center; align-items:flex-start; padding:16px; }
+        #bctt-wrapper { position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(15,23,42,0.95); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f8fafc; display:none; justify-content:center; align-items:stretch; padding:12px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); box-sizing:border-box; }
         #bctt-wrapper.open { display:flex; }
         #bctt-wrapper * { box-sizing:border-box; }
-        .bctt-screen { display:flex; flex-direction:column; width:100%; max-width:860px; height:calc(100vh - 32px); background:rgba(30,41,59,0.8); border-radius:16px; border:1px solid rgba(255,255,255,0.12); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+        .bctt-screen { display:flex; flex-direction:column; width:100%; max-width:860px; height:100%; max-height:100%; min-height:0; background:rgba(30,41,59,0.8); border-radius:16px; border:1px solid rgba(255,255,255,0.12); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
         .bctt-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:rgba(15,23,42,0.9); border-bottom:1px solid rgba(255,255,255,0.1); gap:10px; flex-wrap:wrap; }
         .bctt-title { font-size:17px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
         .bctt-drive-btn { padding:5px 10px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:11px; font-weight:700; cursor:pointer; }
@@ -59,8 +59,8 @@
         .bctt-tabs { display:flex; gap:10px; padding:10px 20px; background:rgba(15,23,42,0.6); border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0; }
         .bctt-tab-btn { flex:1; padding:10px; border-radius:8px; border:none; background:rgba(255,255,255,0.05); color:#94a3b8; font-weight:700; cursor:pointer; transition:0.2s; font-size:13px; }
         .bctt-tab-btn.active { background:#38bdf8; color:#0f172a; }
-        .bctt-body { flex:1; overflow-y:auto; padding:18px 20px; }
-        .bctt-footer { flex-shrink:0; padding:14px 20px; background:rgba(15,23,42,0.9); border-top:1px solid rgba(255,255,255,0.1); }
+        .bctt-body { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px 20px; }
+        .bctt-footer { flex-shrink:0; padding:12px 16px; background:rgba(15,23,42,0.9); border-top:1px solid rgba(255,255,255,0.1); }
         .bctt-submit-btn { width:100%; padding:14px; border-radius:10px; border:none; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; font-weight:800; font-size:15px; cursor:pointer; box-shadow:0 6px 20px rgba(2,132,199,0.35); transition:0.2s; }
         .bctt-submit-btn:hover { filter:brightness(1.1); }
         .bctt-submit-btn:disabled { opacity:0.5; cursor:not-allowed; }
