@@ -50,11 +50,13 @@
         #bctt-wrapper.open { display:flex; }
         #bctt-wrapper * { box-sizing:border-box; }
         .bctt-screen { display:flex; flex-direction:column; width:100%; max-width:860px; height:100%; max-height:100%; min-height:0; background:rgba(30,41,59,0.8); border-radius:16px; border:1px solid rgba(255,255,255,0.12); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
-        .bctt-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:rgba(15,23,42,0.9); border-bottom:1px solid rgba(255,255,255,0.1); gap:10px; flex-wrap:wrap; }
-        .bctt-title { font-size:17px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; }
+        .bctt-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:flex-start; padding:14px 16px; background:rgba(15,23,42,0.9); border-bottom:1px solid rgba(255,255,255,0.1); gap:10px; }
+        .bctt-header-main { flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+        .bctt-header-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .bctt-title { font-size:17px; font-weight:800; color:#38bdf8; display:flex; align-items:center; gap:8px; min-height:32px; }
         .bctt-drive-btn { padding:5px 10px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:11px; font-weight:700; cursor:pointer; }
         .bctt-drive-btn.connected { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4); color:#34d399; }
-        .bctt-close-btn { background:rgba(255,255,255,0.1); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; display:flex; justify-content:center; align-items:center; }
+        .bctt-close-btn { flex-shrink:0; background:rgba(255,255,255,0.1); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; display:flex; justify-content:center; align-items:center; }
         .bctt-close-btn:hover { background:#ef4444; }
         .bctt-tabs { display:flex; gap:10px; padding:10px 20px; background:rgba(15,23,42,0.6); border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0; }
         .bctt-tab-btn { flex:1; padding:10px; border-radius:8px; border:none; background:rgba(255,255,255,0.05); color:#94a3b8; font-weight:700; cursor:pointer; transition:0.2s; font-size:13px; }
@@ -78,7 +80,7 @@
         .bctt-vid-tag { position:absolute; bottom:2px; left:2px; background:rgba(0,0,0,0.75); color:#38bdf8; font-size:9px; font-weight:bold; padding:1px 5px; border-radius:4px; }
         .bctt-del-file { position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; background:rgba(239,68,68,0.9); color:#fff; border:none; font-size:11px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 
-        #bctt-loading { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.88); z-index:2147483655; justify-content:center; align-items:center; flex-direction:column; color:#fff; padding:20px; text-align:center; }
+        #bctt-loading { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(5,8,18,0.88); z-index:2147483655; justify-content:center; align-items:center; flex-direction:column; color:#fff; padding:20px; text-align:center; }
         .bctt-spinner { border:4px solid rgba(255,255,255,0.12); border-top:4px solid #38bdf8; border-radius:50%; width:42px; height:42px; animation:bctt-spin 1s linear infinite; margin-bottom:14px; }
         @keyframes bctt-spin { 100% { transform:rotate(360deg); } }
 
@@ -92,13 +94,13 @@
         .bctt-his-video-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:12px; font-weight:700; cursor:pointer; }
         .bctt-his-video-btn:hover { background:rgba(56,189,248,0.22); color:#fff; }
 
-        #bctt-media-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
+        #bctt-media-modal { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,0.92); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
         #bctt-media-modal.open { display:flex; }
         #bctt-media-close { position:absolute; top:18px; right:20px; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,0.15); border:none; color:#fff; font-size:20px; cursor:pointer; }
         #bctt-media-close:hover { background:#ef4444; }
 
         /* Modal yêu cầu kết nối Google Drive */
-        #bctt-auth-prompt { display:none; position:fixed; inset:0; background:rgba(5,8,18,0.82); backdrop-filter:blur(6px); z-index:2147483658; justify-content:center; align-items:center; padding:20px; }
+        #bctt-auth-prompt { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(5,8,18,0.82); backdrop-filter:blur(6px); z-index:2147483658; justify-content:center; align-items:center; padding:20px; }
         #bctt-auth-prompt.open { display:flex; }
         .bctt-prompt-box { width:100%; max-width:380px; background:#1e293b; border:1px solid rgba(56,189,248,0.4); border-radius:16px; padding:24px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
     `;
@@ -466,12 +468,14 @@
                 </div>
                 <div class="bctt-screen">
                     <div class="bctt-header">
-                        <div class="bctt-title">📢 BÁO CÁO TRUYỀN THÔNG</div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <button type="button" id="bctt-drive-btn" class="bctt-drive-btn">☁️ Kết nối Google Drive</button>
-                            <span id="bctt-user-lbl" style="color:#94a3b8; font-size:13px; font-weight:600;"></span>
-                            <button id="bctt-btn-close" class="bctt-close-btn">✕</button>
+                        <div class="bctt-header-main">
+                            <div class="bctt-title">📢 BÁO CÁO TRUYỀN THÔNG</div>
+                            <div class="bctt-header-meta">
+                                <button type="button" id="bctt-drive-btn" class="bctt-drive-btn">☁️ Kết nối Google Drive</button>
+                                <span id="bctt-user-lbl" style="color:#94a3b8; font-size:13px; font-weight:600;"></span>
+                            </div>
                         </div>
+                        <button id="bctt-btn-close" class="bctt-close-btn">✕</button>
                     </div>
                     <div class="bctt-tabs">
                         <button id="bctt-tab-btn-form" class="bctt-tab-btn active">📝 Gửi Báo Cáo</button>
