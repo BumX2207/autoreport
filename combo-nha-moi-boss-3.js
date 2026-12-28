@@ -56,28 +56,30 @@
     };
 
     const CSS = `
-        #cnm-boss-wrapper { position:fixed; inset:0; width:100%; height:100%; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; display:none; }
+        #cnm-boss-wrapper { position:fixed; top:0; right:0; bottom:0; left:0; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; display:none; box-sizing:border-box; }
         #cnm-boss-wrapper.open { display:block; }
         #cnm-boss-wrapper * { box-sizing:border-box; }
-        .cnmb-shell { width:100%; height:100%; background:#07090e; display:flex; flex-direction:column; overflow:hidden; }
+        .cnmb-shell { width:100%; height:100%; max-height:100%; min-height:0; background:#07090e; display:flex; flex-direction:column; overflow:hidden; padding-bottom:env(safe-area-inset-bottom); }
 
-        .cnmb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:10px; flex-wrap:wrap; }
-        .cnmb-brand { display:flex; align-items:center; gap:10px; }
-        .cnmb-brand-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#2563eb,#9d4edd); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(0,242,254,0.35); border:1px solid rgba(0,242,254,0.35); }
+        .cnmb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:flex-start; padding:12px 16px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:10px; }
+        .cnmb-header-main { flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+        .cnmb-header-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .cnmb-brand { display:flex; align-items:center; gap:10px; min-height:34px; }
+        .cnmb-brand-icon { flex-shrink:0; width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#2563eb,#9d4edd); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(0,242,254,0.35); border:1px solid rgba(0,242,254,0.35); }
         .cnmb-title { font-size:17px; font-weight:800; color:#fff; letter-spacing:0.3px; }
         .cnmb-title span { background:linear-gradient(90deg,#00f2fe,#9d4edd,#f72585); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
 
         .cnmb-drive-btn { padding:6px 12px; border-radius:10px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:#00f2fe; font-size:11.5px; font-weight:700; cursor:pointer; transition:0.2s; }
         .cnmb-drive-btn:hover { background:rgba(0,242,254,0.2); }
         .cnmb-drive-btn.connected { background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.35); color:#10b981; }
-        .cnmb-close { width:34px; height:34px; border-radius:10px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; transition:0.2s; }
+        .cnmb-close { flex-shrink:0; width:34px; height:34px; border-radius:10px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; transition:0.2s; display:flex; align-items:center; justify-content:center; }
         .cnmb-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
 
         .cnmb-tabs { flex-shrink:0; display:flex; gap:8px; padding:10px 20px; background:#0b0e17; border-bottom:1px solid #1b2234; }
         .cnmb-tab { flex:1; padding:10px 14px; border-radius:10px; border:1px solid #1b2234; background:#0f1420; color:#94a3b8; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
         .cnmb-tab:hover { color:#fff; border-color:rgba(0,242,254,0.3); }
         .cnmb-tab.active { background:linear-gradient(90deg,rgba(0,242,254,0.16),rgba(157,78,221,0.14)); color:#00f2fe; border-color:rgba(0,242,254,0.45); box-shadow:0 0 16px rgba(0,242,254,0.15); }
-        .cnmb-body { flex:1; min-height:0; overflow-y:auto; padding:18px 20px; background:#07090e; }
+        .cnmb-body { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px 20px; background:#07090e; }
 
         .cnmb-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:16px; }
         .cnmb-kpi { background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:16px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:0.2s; }
@@ -90,7 +92,7 @@
         .cnmb-kpi-sub { font-size:11px; color:#94a3b8; width:100%; padding-top:8px; border-top:1px solid #1b2234; }
 
         .cnmb-filter-bar { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:12px; background:#0f1420; border:1px solid #1b2234; border-radius:14px; margin-bottom:14px; align-items:center; }
-        .cnmb-input, .cnmb-select, .cnmb-textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #1b2234; background:#07090e; color:#f1f5f9; font-size:12.5px; outline:none; font-family:inherit; transition:0.2s; }
+        .cnmb-input, .cnmb-select, .cnmb-textarea { width:100%; min-width:0; padding:10px 12px; border-radius:10px; border:1px solid #1b2234; background:#07090e; color:#f1f5f9; font-size:12.5px; outline:none; font-family:inherit; transition:0.2s; }
         .cnmb-input:focus, .cnmb-select:focus, .cnmb-textarea:focus { border-color:#00f2fe; box-shadow:0 0 10px rgba(0,242,254,0.18); }
 
         .cnmb-form-card { width:100%; background:#0f1420; border:1px solid #1b2234; border-radius:16px; padding:22px; box-shadow:0 12px 35px rgba(0,0,0,0.45); }
@@ -124,12 +126,36 @@
         .cnmb-edit-btn { padding:6px 11px; border-radius:8px; border:1px solid rgba(245,158,11,0.35); background:rgba(245,158,11,0.15); color:#fbbf24; font-weight:800; font-size:11px; cursor:pointer; }
         .cnmb-edit-btn:hover { background:#f59e0b; color:#07090e; }
 
-        .cnmb-overlay-modal { display:none; position:fixed; inset:0; width:100%; height:100%; background:rgba(7,9,14,0.88); backdrop-filter:blur(8px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
+        .cnmb-overlay-modal { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(7,9,14,0.88); backdrop-filter:blur(8px); z-index:2147483656; justify-content:center; align-items:center; padding:16px; }
         .cnmb-overlay-modal.open { display:flex; }
         .cnmb-modal-box { width:92%; height:90%; background:#0f1420; border:1px solid rgba(0,242,254,0.3); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 40px rgba(0,242,254,0.15); }
         .cnmb-spinner { border:4px solid #1b2234; border-top:4px solid #00f2fe; border-radius:50%; width:38px; height:38px; animation:cnmb-spin 1s linear infinite; margin:0 auto 12px; }
         .cnmb-btn-spin { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.35); border-top-color:#fff; border-radius:50%; animation:cnmb-spin 0.8s linear infinite; vertical-align:middle; margin-right:6px; }
         @keyframes cnmb-spin { 100% { transform:rotate(360deg); } }
+
+        /* Mobile Responsive Layout */
+        @media (max-width: 680px) {
+            .cnmb-header { padding:10px 12px; }
+            .cnmb-brand-icon { width:32px; height:32px; font-size:16px; }
+            .cnmb-title { font-size:15px; }
+            .cnmb-tabs { padding:8px 12px; }
+            .cnmb-tab { padding:9px 8px; font-size:12px; }
+            .cnmb-body { padding:12px 12px 20px; }
+
+            .cnmb-kpi-grid { grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:12px; }
+            .cnmb-kpi { padding:12px 10px; border-radius:12px; }
+            .cnmb-kpi-val { font-size:24px; margin:0 0 4px; }
+            .cnmb-kpi-lbl { font-size:10px; margin-bottom:6px; letter-spacing:0.3px; }
+            .cnmb-kpi-sub { font-size:10px; padding-top:6px; }
+
+            .cnmb-filter-bar { grid-template-columns:repeat(2, 1fr); gap:8px; padding:10px; margin-bottom:12px; border-radius:12px; }
+            .cnmb-filter-bar > .cnmb-input:first-child { grid-column:1 / -1; }
+            #cnmb-fresult { grid-column:1 / -1; }
+            .cnmb-filter-bar > div:last-child { grid-column:1 / -1; }
+            .cnmb-input, .cnmb-select { padding:8px 10px; font-size:12px; }
+
+            .cnmb-form-card { padding:14px; border-radius:12px; }
+        }
     `;
 
     const state = {
@@ -810,15 +836,17 @@
                 <div id="cnm-b-img-modal" class="cnmb-overlay-modal" style="z-index:2147483658;"><button type="button" id="cnm-b-img-close" class="cnmb-close" style="position:fixed;top:16px;right:20px;width:40px;height:40px;">✕</button><div id="cnm-b-img-stage" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div></div>
                 <div class="cnmb-shell">
                     <div class="cnmb-header">
-                        <div class="cnmb-brand">
-                            <div class="cnmb-brand-icon">🏡</div>
-                            <div class="cnmb-title">Combo <span>Nhà Mới!</span> <small style="font-size:11px; color:#94a3b8; font-weight:600;">(Quản lý)</small></div>
+                        <div class="cnmb-header-main">
+                            <div class="cnmb-brand">
+                                <div class="cnmb-brand-icon">🏡</div>
+                                <div class="cnmb-title">Combo <span>Nhà Mới!</span> <small style="font-size:11px; color:#94a3b8; font-weight:600;">(Quản lý)</small></div>
+                            </div>
+                            <div class="cnmb-header-meta">
+                                <button type="button" id="cnm-b-drive-btn" class="cnmb-drive-btn">☁️ Kết nối Google Drive</button>
+                                <span id="cnm-b-user" style="font-size:12.5px; color:#94a3b8; font-weight:700;"></span>
+                            </div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <button type="button" id="cnm-b-drive-btn" class="cnmb-drive-btn">☁️ Kết nối Google Drive</button>
-                            <span id="cnm-b-user" style="font-size:12.5px; color:#94a3b8; font-weight:700;"></span>
-                            <button type="button" id="cnm-b-close" class="cnmb-close">✕</button>
-                        </div>
+                        <button type="button" id="cnm-b-close" class="cnmb-close">✕</button>
                     </div>
                     <div class="cnmb-tabs">
                         <button type="button" id="cnm-b-tab-form" class="cnmb-tab">📝 Cập nhật nhà mới</button>
