@@ -65,23 +65,33 @@
     ];
 
     const MY_CSS = `
-        #ds-wrapper { display:none; position:fixed; inset:0; width:100%; height:100%; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; }
+        #ds-wrapper { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:#07090e; z-index:2147483647; font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif; color:#cbd5e1; padding-bottom:env(safe-area-inset-bottom); box-sizing:border-box; }
         #ds-wrapper.open { display:flex; flex-direction:column; }
         #ds-wrapper * { box-sizing:border-box; }
 
         /* HEADER */
-        .ds-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:10px; flex-wrap:wrap; }
-        .ds-brand { display:flex; align-items:center; gap:10px; }
-        .ds-brand-icon { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#6366f1,#f72585); display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 0 16px rgba(0,242,254,0.3); }
-        .ds-title { font-size:16px; font-weight:800; color:#fff; }
+        .ds-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:flex-start; padding:10px 16px; background:#0b0e17; border-bottom:1px solid #1b2234; gap:8px 10px; }
+        .ds-header-main { flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 10px; }
+        .ds-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .ds-header-right { flex-shrink:0; display:flex; align-items:center; gap:8px; }
+        .ds-brand { display:flex; align-items:center; gap:8px; min-height:34px; }
+        .ds-brand-icon { flex-shrink:0; width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#00f2fe,#6366f1,#f72585); display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 0 16px rgba(0,242,254,0.3); }
+        .ds-title { font-size:16px; font-weight:800; color:#fff; white-space:nowrap; }
         .ds-title span { background:linear-gradient(90deg,#00f2fe,#9d4edd,#f72585); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        @media(max-width:480px) {
+            .ds-header { padding:10px 12px; gap:8px; }
+            .ds-brand-icon { width:30px; height:30px; font-size:15px; }
+            .ds-title { font-size:14.5px; }
+            .ds-header-right { gap:6px; }
+            .ds-header-right .ds-btn { padding:7px 9px; font-size:11.5px; }
+        }
 
         .ds-btn { padding:7px 12px; border-radius:9px; border:1px solid #1b2234; background:#0f1420; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; transition:0.18s; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
         .ds-btn:hover { border-color:#00f2fe; color:#00f2fe; }
         .ds-btn.primary { background:linear-gradient(90deg,#00f2fe,#2563eb); border-color:transparent; color:#07090e; font-weight:800; }
         .ds-btn.emerald { background:rgba(16,185,129,0.14); border-color:rgba(16,185,129,0.35); color:#10b981; }
         .ds-btn.connected { background:rgba(16,185,129,0.14); border-color:rgba(16,185,129,0.4); color:#10b981; }
-        .ds-close { width:34px; height:34px; border-radius:9px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; }
+        .ds-close { flex-shrink:0; width:34px; height:34px; border-radius:9px; background:#0f1420; border:1px solid #1b2234; color:#94a3b8; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
         .ds-close:hover { background:rgba(247,37,133,0.18); border-color:#f72585; color:#fff; }
 
         /* LIBRARY & JOURNEY VIEW */
@@ -96,7 +106,7 @@
         .ds-epub-notice { flex-shrink:0; padding:7px 18px; background:rgba(0,242,254,0.06); border-bottom:1px solid #1b2234; font-size:11.5px; color:#94a3b8; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
         .ds-epub-notice b { color:#00f2fe; }
 
-        .ds-books-scroll { flex:1; min-height:0; overflow-y:auto; padding:18px; }
+        .ds-books-scroll { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px; }
         .ds-books-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:16px; width:100%; }
         @media(max-width:540px) { .ds-books-grid { grid-template-columns:repeat(2, 1fr); gap:12px; } }
 
@@ -182,7 +192,7 @@
         .ds-hl-dot:hover { transform:scale(1.18); }
 
         /* LOADING OVERLAY */
-        #ds-loading { display:none; position:fixed; inset:0; background:rgba(7,9,14,0.86); backdrop-filter:blur(6px); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; color:#fff; padding:20px; text-align:center; }
+        #ds-loading { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(7,9,14,0.86); backdrop-filter:blur(6px); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; color:#fff; padding:20px; text-align:center; }
         #ds-loading.open { display:flex; }
         .ds-spinner { border:4px solid #1b2234; border-top:4px solid #00f2fe; border-radius:50%; width:40px; height:40px; animation:ds-spin 1s linear infinite; margin-bottom:12px; }
         @keyframes ds-spin { 100% { transform:rotate(360deg); } }
@@ -1371,14 +1381,18 @@
                 <!-- VIEW 1: THƯ VIỆN SÁCH & HÀNH TRÌNH ĐỌC -->
                 <div id="ds-lib-view">
                     <div class="ds-header">
-                        <div class="ds-brand">
-                            <div class="ds-brand-icon">📚</div>
-                            <div class="ds-title">Thư Viện <span>Đọc Sách!</span></div>
+                        <div class="ds-header-main">
+                            <div class="ds-brand">
+                                <div class="ds-brand-icon">📚</div>
+                                <div class="ds-title">Thư Viện <span>Đọc Sách!</span></div>
+                            </div>
+                            <div class="ds-header-actions">
+                                <button type="button" id="ds-drive-btn" class="ds-btn">☁️ Kết nối Drive cá nhân</button>
+                                <label for="ds-up-book" class="ds-btn emerald" title="Chỉ hỗ trợ file sách định dạng .EPUB">⬆️ Tải sách (.EPUB)</label>
+                                <input type="file" id="ds-up-book" accept=".epub" multiple style="display:none;">
+                            </div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <button type="button" id="ds-drive-btn" class="ds-btn">☁️ Kết nối Drive cá nhân</button>
-                            <label for="ds-up-book" class="ds-btn emerald" title="Chỉ hỗ trợ file sách định dạng .EPUB">⬆️ Tải sách (.EPUB)</label>
-                            <input type="file" id="ds-up-book" accept=".epub" multiple style="display:none;">
+                        <div class="ds-header-right">
                             <button type="button" id="ds-lib-refresh" class="ds-btn">🔄 Làm mới</button>
                             <button type="button" id="ds-btn-close" class="ds-close">✕</button>
                         </div>
