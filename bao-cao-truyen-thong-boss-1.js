@@ -56,20 +56,21 @@
     };
 
     const CSS = `
-        #bcttb-wrapper { position:fixed; inset:0; background:rgba(5,8,18,0.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f1f5f9; display:none; justify-content:center; align-items:center; padding:14px; }
+        #bcttb-wrapper { position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(5,8,18,0.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); z-index:2147483647; font-family:'Segoe UI', Arial, sans-serif; color:#f1f5f9; display:none; justify-content:center; align-items:stretch; padding:12px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); box-sizing:border-box; }
         #bcttb-wrapper.open { display:flex; }
         #bcttb-wrapper * { box-sizing:border-box; }
-        .bcttb-shell { width:100%; max-width:1180px; height:calc(100vh - 28px); background:linear-gradient(180deg,#0f172a 0%,#090d16 100%); border:1px solid rgba(56,189,248,0.22); border-radius:18px; box-shadow:0 25px 70px rgba(0,0,0,0.75); display:flex; flex-direction:column; overflow:hidden; }
+        .bcttb-shell { width:100%; max-width:1180px; height:100%; max-height:100%; min-height:0; background:linear-gradient(180deg,#0f172a 0%,#090d16 100%); border:1px solid rgba(56,189,248,0.22); border-radius:18px; box-shadow:0 25px 70px rgba(0,0,0,0.75); display:flex; flex-direction:column; overflow:hidden; }
 
-        .bcttb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); gap:12px; flex-wrap:wrap; }
-        .bcttb-brand { display:flex; align-items:center; gap:10px; }
-        .bcttb-brand-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#0284c7,#6366f1); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(56,189,248,0.35); }
+        .bcttb-header { flex-shrink:0; display:flex; justify-content:space-between; align-items:flex-start; padding:14px 16px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); gap:10px; }
+        .bcttb-header-main { flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+        .bcttb-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+        .bcttb-brand-icon { flex-shrink:0; width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#0284c7,#6366f1); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 18px rgba(56,189,248,0.35); }
         .bcttb-brand-title { font-size:16px; font-weight:800; color:#f8fafc; letter-spacing:0.3px; }
         .bcttb-brand-sub { font-size:11px; color:#94a3b8; }
-        .bcttb-header-actions { display:flex; align-items:center; gap:10px; }
+        .bcttb-header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
         .bcttb-btn-icon { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); color:#e2e8f0; padding:7px 12px; border-radius:9px; font-size:12px; font-weight:700; cursor:pointer; transition:0.2s; }
         .bcttb-btn-icon:hover { background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#fff; }
-        .bcttb-close { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .bcttb-close { flex-shrink:0; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
         .bcttb-close:hover { background:#ef4444; }
 
         .bcttb-toolbar { flex-shrink:0; padding:12px 20px; background:rgba(15,23,42,0.55); border-bottom:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -82,7 +83,7 @@
         .bcttb-select:focus { border-color:#38bdf8; }
         .bcttb-reset-btn { background:rgba(244,63,94,0.15); border:1px solid rgba(244,63,94,0.35); color:#fda4af; padding:6px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; }
 
-        .bcttb-body { flex:1; overflow-y:auto; padding:18px 20px 26px; }
+        .bcttb-body { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px 20px 26px; }
 
         /* KPI Cards */
         .bcttb-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:18px; }
@@ -137,7 +138,7 @@
         .bcttb-video-chip:hover { background:rgba(56,189,248,0.22); color:#fff; }
 
         /* Lightbox */
-        #bcttb-lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.93); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
+        #bcttb-lightbox { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,0.93); z-index:2147483660; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
         #bcttb-lightbox.open { display:flex; }
         .bcttb-lb-nav { position:fixed; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.15); border:none; color:#fff; font-size:20px; cursor:pointer; z-index:2; }
         .bcttb-lb-nav:hover { background:#0284c7; }
@@ -615,17 +616,19 @@
                 </div>
                 <div class="bcttb-shell">
                     <div class="bcttb-header">
-                        <div class="bcttb-brand">
-                            <div class="bcttb-brand-icon">📢</div>
-                            <div>
-                                <div class="bcttb-brand-title">BÁO CÁO TRUYỀN THÔNG (QUẢN LÝ)</div>
-                                <div class="bcttb-brand-sub" id="bcttb-boss-sub">Tổng hợp & chi tiết báo cáo của nhân sự</div>
+                        <div class="bcttb-header-main">
+                            <div class="bcttb-brand">
+                                <div class="bcttb-brand-icon">📢</div>
+                                <div style="min-width:0;">
+                                    <div class="bcttb-brand-title">BÁO CÁO TRUYỀN THÔNG (QUẢN LÝ)</div>
+                                    <div class="bcttb-brand-sub" id="bcttb-boss-sub">Tổng hợp & chi tiết báo cáo của nhân sự</div>
+                                </div>
+                            </div>
+                            <div class="bcttb-header-actions">
+                                <button type="button" id="bcttb-refresh" class="bcttb-btn-icon">🔄 Làm mới</button>
                             </div>
                         </div>
-                        <div class="bcttb-header-actions">
-                            <button type="button" id="bcttb-refresh" class="bcttb-btn-icon">🔄 Làm mới</button>
-                            <button type="button" id="bcttb-close" class="bcttb-close">✕</button>
-                        </div>
+                        <button type="button" id="bcttb-close" class="bcttb-close">✕</button>
                     </div>
                     <div class="bcttb-toolbar">
                         <div class="bcttb-tabs">
