@@ -1,11 +1,12 @@
 /*
-   MODULE: TẠO MÃ KIỂM KÊ (V3 - 3 MẪU EXCEL + START/STOP + MÃ LẺ)
+   MODULE: TẠO MÃ KIỂM KÊ (V4 - HỖ TRỢ 4 MẪU EXCEL + START/STOP + MÃ LẺ)
    - Tỉ lệ Trái / Phải: 40% / 60%
    - Trong cột Trái: Trên 60% (Cấu hình cố định, Mã lẻ, Thông tin SP) | Dưới 40% (Khung QR nền trắng)
-   - Hỗ trợ 3 mẫu Excel:
+   - Hỗ trợ 4 mẫu Excel tự nhận diện:
      + Mẫu 1: A(masanpham), B(tensanpham), C(soluong)
      + Mẫu 2: C(Mã SP), D(Tên SP), E(IMEI), F(Trạng thái)
-     + Mẫu 3: A(Mã SP - cắt 13 ký tự phải), B(Tên SP), C(Trạng thái), SL mặc định = 1
+     + Mẫu 3: A(Mã SP - cắt 13 ký tự phải), B(Tên SP), C(Trạng thái), SL = 1
+     + Mẫu 4: A(trống tiêu đề), B(Mã sản phẩm), C(Tên sản phẩm), D(Số lượng)
 */
 ((context) => {
     const { UI } = context;
@@ -51,7 +52,7 @@
         }
 
         .qrb-left-top {
-            flex:4 1 0%; min-height:0; width:100% !important;
+            flex:6 1 0%; min-height:0; width:100% !important;
             overflow-y:auto; display:flex; flex-direction:column; align-items:stretch; gap:9px;
         }
 
@@ -220,31 +221,25 @@
         const range = window.XLSX.utils.decode_range(sheet['!ref']);
         const maxR = range.e.r;
 
-        // Dò hàng tiêu đề cho Mẫu 1 hoặc Mẫu 3 (Cột A có tiêu đề Mã sản phẩm / masanpham)
-        for (let r = 0; r <= Math.min(maxR, 15); r++) {
+        // Dò hàng tiêu đề (hỗ trợ cả Mẫu 1, Mẫu 3, Mẫu 4, Mẫu 2)
+        for (let r = 0; r <= Math.min(maxR, 20); r++) {
             const aNorm = normText(readCellText(sheet, r, 0));
             const bNorm = normText(readCellText(sheet, r, 1));
             const cNorm = normText(readCellText(sheet, r, 2));
+            const eNorm = normText(readCellText(sheet, r, 4));
 
+            // 1. Mẫu 1 hoặc Mẫu 3: Cột A có tiêu đề Mã sản phẩm / masanpham
             if (aNorm === 'masanpham' || aNorm === 'masp') {
-                // Phân biệt Mẫu 1 (cột C = soluong) vs Mẫu 3 (cột C = Trạng thái sản phẩm)
                 const isCase3 = cNorm.includes('trangthai') || (cNorm !== 'soluong' && cNorm !== 'sl' && bNorm.includes('tensanpham'));
                 if (isCase3 && cNorm !== 'soluong' && cNorm !== 'sl') {
                     // Mẫu 3: A(Mã SP - cắt 13 ký tự phải), B(Tên SP), C(Trạng thái SP), SL = 1
                     const items = [];
                     for (let i = r + 1; i <= maxR; i++) {
-                        const rawMa = readCellText(sheet, i, 0);
-                        const ma = cleanHiddenAndRight13(rawMa);
+                        const ma = cleanHiddenAndRight13(readCellText(sheet, i, 0));
                         const ten = readCellText(sheet, i, 1);
                         const status = readCellText(sheet, i, 2);
                         if (!ma && !ten) continue;
-                        items.push({
-                            code: ma,
-                            name: ten || '---',
-                            qty: '1',
-                            imei: '',
-                            status: status || 'Không rõ'
-                        });
+                        items.push({ code: ma, name: ten || '---', qty: '1', imei: '', status: status || 'Không rõ' });
                     }
                     return { caseType: 3, items };
                 } else {
@@ -255,51 +250,56 @@
                         const ten = readCellText(sheet, i, 1);
                         const sl = readCellText(sheet, i, 2);
                         if (!ma && !ten) continue;
-                        items.push({
-                            code: ma,
-                            name: ten || '---',
-                            qty: sl || '1',
-                            imei: '',
-                            status: ''
-                        });
+                        items.push({ code: ma, name: ten || '---', qty: sl || '1', imei: '', status: '' });
                     }
                     return { caseType: 1, items };
                 }
             }
-        }
 
-        // Trường hợp 2: Cột A trống, dữ liệu từ Cột C..F
-        let startRow = 0;
-        for (let r = 0; r <= Math.min(maxR, 25); r++) {
-            const cNorm = normText(readCellText(sheet, r, 2));
-            const eNorm = normText(readCellText(sheet, r, 4));
-            if (cNorm.includes('masanpham') || cNorm === 'masp' || eNorm.includes('imei')) {
-                startRow = r + 1;
-                break;
+            // 2. Mẫu 4: Cột A trống tiêu đề, Cột B = Mã sản phẩm, Cột C = Tên sản phẩm, Cột D = Số lượng
+            if (!aNorm && (bNorm === 'masanpham' || bNorm === 'masp')) {
+                const items = [];
+                for (let i = r + 1; i <= maxR; i++) {
+                    const ma = readCellText(sheet, i, 1);
+                    const ten = readCellText(sheet, i, 2);
+                    const sl = readCellText(sheet, i, 3);
+                    if (!ma && !ten) continue;
+                    items.push({ code: ma, name: ten || '---', qty: sl || '1', imei: '', status: '' });
+                }
+                return { caseType: 4, items };
+            }
+
+            // 3. Mẫu 2: Cột C = Mã SP, D = Tên SP, E = IMEI, F = Trạng thái SP
+            if (!aNorm && (cNorm.includes('masanpham') || cNorm === 'masp' || eNorm.includes('imei'))) {
+                const items = [];
+                for (let i = r + 1; i <= maxR; i++) {
+                    const ma = readCellText(sheet, i, 2);
+                    const ten = readCellText(sheet, i, 3);
+                    const imei = readCellText(sheet, i, 4);
+                    const status = readCellText(sheet, i, 5);
+                    if (!ma && !imei && !ten) continue;
+                    items.push({ code: ma, name: ten || '---', qty: '1', imei: imei, status: status || 'Không rõ' });
+                }
+                return { caseType: 2, items };
             }
         }
 
+        // Fallback Mẫu 2 không có tiêu đề (dữ liệu bắt đầu từ dòng 0 ở C..F)
         const items = [];
-        for (let r = startRow; r <= maxR; r++) {
+        for (let r = 0; r <= maxR; r++) {
             const ma = readCellText(sheet, r, 2);
             const ten = readCellText(sheet, r, 3);
             const imei = readCellText(sheet, r, 4);
             const status = readCellText(sheet, r, 5);
             if (!ma && !imei && !ten) continue;
-            items.push({
-                code: ma,
-                name: ten || '---',
-                qty: '1',
-                imei: imei,
-                status: status || 'Không rõ'
-            });
+            items.push({ code: ma, name: ten || '---', qty: '1', imei: imei, status: status || 'Không rõ' });
         }
         return { caseType: 2, items };
     };
 
     const state = {
         fileName: '',
-        caseType: 0, // 0: chưa nạp, 1: Mẫu 1, 2: Mẫu 2, 3: Mẫu 3
+        caseType: 0, // 0: chưa nạp, 1: Mẫu 1, 2: Mẫu 2, 3: Mẫu 3, 4: Mẫu 4
         rawItems: [],
         filteredItems: [],
         useImei: false,
@@ -472,7 +472,6 @@
         const isSingle = state.singleCode.trim() !== '';
         if (clearSingleBtn) clearSingleBtn.classList.toggle('show', isSingle);
 
-        // Chế độ tạo mã lẻ
         if (isSingle) {
             drawQrOnCanvas(state.singleCode.trim());
             counterEl.innerText = 'Mã lẻ';
@@ -483,7 +482,6 @@
             return;
         }
 
-        // Chế độ theo file Excel
         if (!state.started || state.filteredItems.length === 0) {
             drawQrOnCanvas('');
             placeholder.innerText = state.rawItems.length === 0
@@ -533,7 +531,6 @@
         const canToggleImei = hasFile && state.caseType === 2 && !state.started;
         const canFilterStatus = hasFile && (state.caseType === 2 || state.caseType === 3) && !state.started;
 
-        // Cập nhật trạng thái Checkbox IMEI
         cbImei.checked = state.useImei;
         cbImei.disabled = !canToggleImei;
         cbWrap.classList.toggle('disabled', !canToggleImei);
@@ -548,7 +545,6 @@
             cbSub.innerText = `Bỏ tick = mã SP không IMEI`;
         }
 
-        // Cập nhật Dropdown Lọc Trạng thái
         if (state.caseType === 2 || state.caseType === 3) {
             const modeItems = getModeItems();
             const statusCountMap = {};
@@ -571,11 +567,9 @@
         }
         stFilter.disabled = !canFilterStatus;
 
-        // Khóa / Mở nút Chọn file Excel khi đang chạy
         if (fileInput) fileInput.disabled = state.started;
         if (uploadLbl) uploadLbl.classList.toggle('disabled', state.started);
 
-        // Nút Bắt đầu / Dừng tạo mã
         btnStart.disabled = !hasFile;
         if (state.started) {
             btnStart.innerText = '⏹ DỪNG TẠO MÃ';
@@ -634,10 +628,9 @@
                 </div>
 
                 <div class="qrb-main">
-                    <!-- BÊN TRÁI 40%: TRÊN 60% (TÙY CHỌN CỐ ĐỊNH, MÃ LẺ, THÔNG TIN, NÚT) | DƯỚI 40% (KHUNG QR) -->
+                    <!-- BÊN TRÁI 40%: TRÊN 60% | DƯỚI 40% -->
                     <div class="qrb-left">
                         <div class="qrb-left-top">
-                            <!-- KHỐI TÙY CHỌN LUÔN HIỂN THỊ -->
                             <div class="qrb-card">
                                 <div class="qrb-options-grid" style="margin-top:0;">
                                     <label class="qrb-checkbox-wrap disabled" id="qrb-cb-wrap">
@@ -657,7 +650,6 @@
                                 <button type="button" id="qrb-btn-start" class="qrb-btn-start" disabled>🚀 BẮT ĐẦU TẠO MÃ</button>
                             </div>
 
-                            <!-- TẠO MÃ LẺ NHANH -->
                             <div class="qrb-card">
                                 <div class="qrb-card-head" style="margin-bottom:7px;">
                                     <span class="qrb-card-title">✏️ Tạo mã lẻ nhanh (không theo file)</span>
@@ -668,7 +660,6 @@
                                 </div>
                             </div>
 
-                            <!-- THÔNG TIN SẢN PHẨM -->
                             <div class="qrb-card">
                                 <div class="qrb-card-head">
                                     <span class="qrb-card-title">📦 Thông tin sản phẩm</span>
@@ -693,7 +684,7 @@
                             </div>
                         </div>
 
-                        <!-- KHUNG QR BÊN DƯỚI (CHIẾM 40% CHIỀU CAO CỘT TRÁI) -->
+                        <!-- KHUNG QR BÊN DƯỚI (40%) -->
                         <div class="qrb-left-bottom">
                             <div class="qrb-qr-stage" id="qrb-touch-area">
                                 <div class="qrb-qr-canvas-wrap">
@@ -709,7 +700,7 @@
                         </div>
                     </div>
 
-                    <!-- BÊN PHẢI 60%: BẢNG HIỂN THỊ DANH SÁCH SẢN PHẨM -->
+                    <!-- BÊN PHẢI 60%: BẢNG DANH SÁCH SẢN PHẨM -->
                     <div class="qrb-right">
                         <div class="qrb-table-header-bar">
                             <div style="display:flex; align-items:center; gap:8px;">
@@ -744,7 +735,6 @@
             document.getElementById('qrb-btn-prev').onclick = goPrev;
             document.getElementById('qrb-btn-next').onclick = goNext;
 
-            // Chọn file Excel
             document.getElementById('qrb-file-input').onchange = async (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
@@ -784,7 +774,6 @@
                 }
             };
 
-            // Checkbox kiểm kê theo IMEI
             document.getElementById('qrb-cb-imei').onchange = (e) => {
                 if (state.started) return;
                 state.useImei = e.target.checked;
@@ -794,7 +783,6 @@
                 renderAllDisplay();
             };
 
-            // Dropdown lọc trạng thái
             document.getElementById('qrb-status-filter').onchange = (e) => {
                 if (state.started) return;
                 state.statusFilter = e.target.value;
@@ -802,27 +790,20 @@
                 renderAllDisplay();
             };
 
-            // Nút Bắt đầu / Dừng tạo mã
             document.getElementById('qrb-btn-start').onclick = () => {
                 if (state.rawItems.length === 0) return;
-
                 if (state.started) {
-                    // Dừng tạo mã -> quay lại trạng thái ban đầu để điều chỉnh
                     state.started = false;
                     state.currentIdx = 0;
-                    renderSetupPanel();
-                    renderAllDisplay();
                 } else {
-                    // Bắt đầu tạo mã -> khóa các nút cấu hình
                     exitSingleCodeMode();
                     applyFilterList();
                     state.started = true;
-                    renderSetupPanel();
-                    renderAllDisplay();
                 }
+                renderSetupPanel();
+                renderAllDisplay();
             };
 
-            // Tạo mã lẻ nhanh
             const singleInp = document.getElementById('qrb-single-inp');
             singleInp.oninput = (e) => {
                 state.singleCode = e.target.value;
@@ -833,13 +814,11 @@
                 renderAllDisplay();
             };
 
-            // Lọc nhanh trong bảng phải
             document.getElementById('qrb-table-search').oninput = (e) => {
                 state.tableSearch = e.target.value;
                 renderRightTable();
             };
 
-            // Copy & Tải ảnh QR
             document.getElementById('qrb-btn-copy').onclick = () => {
                 const txt = document.getElementById('qrb-code-text').innerText;
                 if (!txt || document.getElementById('qrb-code-text').style.display === 'none') {
@@ -863,7 +842,6 @@
                 a.remove();
             };
 
-            // Vuốt trái / phải trên khung QR
             let touchStartX = 0;
             const touchArea = document.getElementById('qrb-touch-area');
             touchArea.addEventListener('touchstart', (e) => {
@@ -877,7 +855,6 @@
                 }
             }, { passive: true });
 
-            // Phím tắt mũi tên Trái / Phải
             if (!window._qrbKeyListenerBound) {
                 window._qrbKeyListenerBound = true;
                 document.addEventListener('keydown', (e) => {
